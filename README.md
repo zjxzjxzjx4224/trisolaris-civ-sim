@@ -1,2 +1,2 @@
-# trisolaris-civ-sim
-Browser-based Three-Body star system and civilization simulator with chaotic/stable era tracking, habitability-based extinction, and multi-round civilization progression.
+# 三体问题
+基于浏览器的三体星系与文明模拟器，具备混沌/稳定时代追踪、宜居性驱动的灭绝机制及多轮文明演进功能。
