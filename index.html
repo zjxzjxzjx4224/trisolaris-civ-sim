@@ -1,0 +1,2571 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#070b13">
+<title>三体星系文明演算器 · Trisolaris Civilization Oracle</title>
+<style>
+:root{
+  --bg:#060910;
+  --bg-2:#0a101b;
+  --panel:rgba(13,19,31,.86);
+  --panel-solid:#0d1420;
+  --panel-2:rgba(20,29,44,.72);
+  --line:rgba(255,255,255,.075);
+  --line-strong:rgba(255,255,255,.14);
+  --text:#f1eadc;
+  --muted:#93a0b4;
+  --dim:#667388;
+  --amber:#f5b35c;
+  --amber-2:#ffd28f;
+  --teal:#6ee7d4;
+  --teal-2:#9af5e8;
+  --red:#ff7b6f;
+  --blue:#8fb9ff;
+  --violet:#b7a4ff;
+  --radius:20px;
+  --serif:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif;
+  --sans:"Inter","Noto Sans SC","Source Han Sans SC","Microsoft YaHei UI","Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+  --mono:"JetBrains Mono","Cascadia Code","SFMono-Regular",Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html{color-scheme:dark;scroll-behavior:smooth}
+body{
+  margin:0;min-height:100vh;background:var(--bg);color:var(--text);
+  font-family:var(--sans);font-size:14px;line-height:1.55;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+  overflow-x:hidden;
+}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:not-allowed}
+button:focus-visible,input:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+::selection{background:rgba(245,179,92,.3);color:#fff}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:8px;border:2px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.22);border:2px solid transparent;background-clip:padding-box}
+
+.cosmos-bg{
+  position:fixed;inset:0;z-index:-2;pointer-events:none;
+  background:
+    radial-gradient(1200px 700px at 8% -10%,rgba(47,86,148,.28),transparent 62%),
+    radial-gradient(900px 600px at 96% 12%,rgba(126,68,38,.20),transparent 64%),
+    radial-gradient(900px 800px at 55% 118%,rgba(24,104,104,.16),transparent 62%),
+    linear-gradient(180deg,#070b13 0%,#060910 48%,#05080e 100%);
+}
+.cosmos-bg::after{
+  content:"";position:absolute;inset:0;opacity:.28;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.34'/%3E%3C/svg%3E");
+  mix-blend-mode:soft-light;
+}
+.app-shell{
+  width:min(1680px,100%);margin:0 auto;padding:0 28px 22px;
+  display:flex;flex-direction:column;gap:20px;
+}
+
+/* ---------- top bar ---------- */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:22px;padding:24px 4px 4px}
+.brand{display:flex;align-items:center;gap:15px;min-width:0}
+.brand-mark{
+  width:52px;height:52px;flex:none;border-radius:16px;position:relative;
+  background:radial-gradient(circle at 32% 26%,rgba(245,179,92,.22),transparent 55%),linear-gradient(145deg,rgba(24,36,56,.95),rgba(9,14,24,.95));
+  border:1px solid var(--line-strong);box-shadow:0 12px 30px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08);
+  display:grid;place-items:center;
+}
+.brand-mark svg{width:38px;height:38px;overflow:visible}
+.brand-mark .orbit{animation:brandOrbit 18s linear infinite;transform-origin:26px 26px}
+@keyframes brandOrbit{to{transform:rotate(360deg)}}
+.brand-copy{min-width:0}
+.brand-kicker{font-family:var(--mono);font-size:10px;letter-spacing:.22em;color:var(--amber);opacity:.9;white-space:nowrap}
+.brand h1{
+  margin:2px 0 0;font-family:var(--serif);font-weight:700;font-size:clamp(22px,2.2vw,31px);
+  letter-spacing:.05em;line-height:1.15;color:#f8f2e6;text-shadow:0 2px 20px rgba(245,179,92,.12);white-space:nowrap;
+}
+.top-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;justify-content:flex-end}
+.seed-chip{
+  display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:12px;
+  border:1px solid var(--line);background:rgba(10,16,26,.68);font-size:12px;color:var(--muted);white-space:nowrap;
+}
+.seed-chip code{font-family:var(--mono);color:var(--amber-2);letter-spacing:.08em;font-size:11.5px}
+.top-btn{
+  display:inline-flex;align-items:center;gap:7px;padding:9px 13px;border-radius:12px;
+  background:rgba(15,23,37,.72);border:1px solid var(--line);color:#d5dce8;font-size:13px;
+  transition:border-color .2s,background .2s,color .2s,transform .15s;
+}
+.top-btn svg{width:15px;height:15px;flex:none;opacity:.8}
+.top-btn:hover{background:rgba(24,36,56,.88);border-color:var(--line-strong);color:#fff;transform:translateY(-1px)}
+
+/* ---------- workspace ---------- */
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) 398px;gap:20px;align-items:start}
+.panel,.card{
+  background:linear-gradient(160deg,rgba(17,25,40,.9),rgba(9,14,23,.9));
+  border:1px solid var(--line);border-radius:var(--radius);
+  box-shadow:0 24px 60px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.045);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+}
+.stage-panel{
+  position:relative;display:flex;flex-direction:column;min-height:745px;height:calc(100vh - 128px);max-height:1040px;overflow:hidden;
+}
+.stage-head{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  padding:18px 24px 14px;border-bottom:1px solid var(--line);flex:none;
+}
+.round-kicker,.section-eyebrow,.eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--amber);text-transform:uppercase}
+.round-title{display:flex;align-items:baseline;gap:12px;margin-top:2px}
+.round-title>span:first-child{font-family:var(--serif);font-size:23px;font-weight:700;letter-spacing:.04em;color:#f8f1e2}
+.round-sub{font-size:12px;color:var(--muted)}
+.stage-status{display:flex;align-items:center;gap:8px}
+.era-badge{
+  display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:600;
+  border:1px solid var(--line-strong);background:rgba(255,255,255,.04);color:var(--muted);letter-spacing:.03em;white-space:nowrap;
+  transition:all .3s ease;
+}
+.era-badge i{width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 10px currentColor;flex:none}
+.era-badge.stable{color:var(--teal);border-color:rgba(110,231,212,.38);background:rgba(110,231,212,.09)}
+.era-badge.chaotic{color:var(--amber);border-color:rgba(245,179,92,.38);background:rgba(245,179,92,.08)}
+.era-badge.calibrating{color:var(--muted);border-color:var(--line-strong);background:rgba(255,255,255,.035)}
+.era-badge.pending{color:var(--violet);border-color:rgba(183,164,255,.3)}
+.era-badge.stable i{animation:softPulse 2.4s ease-in-out infinite}
+@keyframes softPulse{0%,100%{opacity:.55;transform:scale(.85)}50%{opacity:1;transform:scale(1.15)}}
+.mini-badge{font-family:var(--mono);font-size:11px;padding:5px 9px;border:1px solid var(--line);border-radius:999px;color:var(--muted);background:rgba(255,255,255,.025)}
+
+/* ---------- viewport ---------- */
+.viewport-wrap{
+  position:relative;flex:1;min-height:380px;overflow:hidden;
+  background:
+    radial-gradient(ellipse 75% 85% at 50% 42%,rgba(20,38,62,.42),rgba(5,9,16,.25) 58%,rgba(4,7,12,.7) 100%);
+}
+#space{position:absolute;inset:0;width:100%;height:100%;display:block}
+.viewport-vignette{
+  position:absolute;inset:0;pointer-events:none;
+  background:
+    linear-gradient(180deg,rgba(5,8,14,.55),transparent 15%,transparent 80%,rgba(5,8,14,.66)),
+    radial-gradient(ellipse at center,transparent 58%,rgba(3,6,11,.5) 100%);
+}
+.hud{position:absolute;pointer-events:none;z-index:2}
+.hud-tl{top:17px;left:22px}
+.hud-label{font-family:var(--mono);font-size:9.5px;letter-spacing:.18em;color:var(--muted);text-transform:uppercase}
+.hud-value{font-family:var(--serif);font-size:28px;line-height:1.15;color:#f9f2e5;font-weight:600;margin-top:2px;font-variant-numeric:tabular-nums}
+.hud-value small{font-family:var(--sans);font-size:11px;color:var(--muted);font-weight:400;margin-left:4px;letter-spacing:.06em}
+.hud-tr{top:19px;right:22px;text-align:right}
+.hud-reading-line{display:flex;justify-content:flex-end;gap:14px;font-size:11px;color:var(--muted)}
+.hud-reading-line b{font-family:var(--mono);font-weight:500;color:#dbe3ef;margin-left:5px}
+.hud-bl{left:22px;bottom:17px;display:flex;align-items:center;gap:15px;font-size:11px;color:var(--muted)}
+.hud-bl .dot-label{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.dot-label i{width:7px;height:7px;border-radius:50%;display:inline-block}
+.hud-br{right:22px;bottom:16px;display:flex;align-items:center;gap:9px;font-family:var(--mono);font-size:10px;color:var(--muted)}
+.scale-line{display:inline-block;height:7px;width:72px;border-left:1px solid var(--muted);border-right:1px solid var(--muted);border-bottom:1px solid var(--muted);opacity:.8;transition:width .3s}
+.pause-overlay{
+  position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;
+  background:rgba(4,8,14,.55);backdrop-filter:blur(2.5px);-webkit-backdrop-filter:blur(2.5px);border:0;color:#f2eadb;
+  width:100%;text-align:center;transition:background .2s;
+}
+.pause-overlay:hover{background:rgba(4,8,14,.45)}
+.pause-overlay[hidden]{display:none}
+.pause-overlay .pause-icon{width:50px;height:50px;border-radius:50%;border:1px solid rgba(255,255,255,.28);display:grid;place-items:center;background:rgba(15,24,38,.72);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.pause-overlay strong{font-family:var(--serif);font-size:20px;letter-spacing:.1em}
+.pause-overlay span{font-size:12px;color:var(--muted);letter-spacing:.06em}
+
+/* ---------- era dock ---------- */
+.orbit-dock{padding:15px 24px 14px;border-top:1px solid var(--line);background:rgba(7,12,20,.55);flex:none}
+.dock-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:10px}
+.dock-head h2{font-family:var(--serif);font-size:16px;margin:2px 0 0;letter-spacing:.05em;color:#eee7d9;font-weight:600}
+.dock-meta{font-size:11px;color:var(--muted);text-align:right;white-space:nowrap}
+.dock-meta b{font-family:var(--mono);color:#d9c9ae;font-weight:500}
+.era-track-wrap{position:relative;height:42px;border-radius:11px;background:rgba(255,255,255,.032);border:1px solid var(--line);overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.2) transparent}
+.era-track{display:flex;height:100%;min-width:100%;align-items:stretch;width:max-content}
+.era-seg{
+  position:relative;display:flex;align-items:center;justify-content:center;gap:7px;min-width:64px;padding:0 12px;
+  border:0;border-right:1px solid rgba(5,9,16,.55);color:#eaf7f4;font-size:11px;white-space:nowrap;overflow:hidden;
+  transition:filter .2s;font-variant-numeric:tabular-nums;
+}
+.era-seg:hover{filter:brightness(1.18)}
+.era-seg.stable{background:linear-gradient(180deg,rgba(75,189,170,.4),rgba(36,121,112,.36));color:#c5f7ee}
+.era-seg.chaotic{background:linear-gradient(180deg,rgba(173,98,46,.37),rgba(104,51,29,.34));color:#f5d4b4}
+.era-seg.calibrating{background:linear-gradient(180deg,rgba(88,96,118,.28),rgba(51,59,79,.26));color:#bcc6d8}
+.era-seg .seg-mark{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.85;flex:none}
+.era-seg .seg-open{position:absolute;right:0;top:0;bottom:0;width:2px;background:currentColor;opacity:.75;animation:scanLine 1.6s ease-in-out infinite}
+@keyframes scanLine{0%,100%{opacity:.25}50%{opacity:.95}}
+.era-none{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--dim);letter-spacing:.06em;pointer-events:none}
+.era-none[hidden]{display:none}
+.era-foot{display:flex;align-items:center;gap:20px;margin-top:9px;font-size:10.5px;color:var(--muted);flex-wrap:wrap}
+.era-foot .legend-dot{display:inline-block;width:7px;height:7px;border-radius:2px;margin-right:5px}
+.era-foot .legend-dot.stable{background:var(--teal)}
+.era-foot .legend-dot.chaotic{background:var(--amber)}
+.era-foot small{color:var(--dim);font-size:10px;margin-left:2px}
+.window-meta{margin-left:auto;font-family:var(--mono);color:#bfc9d8;font-size:10px;white-space:nowrap}
+
+/* ---------- transport ---------- */
+.transport{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px 24px 18px;border-top:1px solid var(--line);background:rgba(9,14,24,.72);flex:none;flex-wrap:wrap}
+.transport-left,.transport-right{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.icon-btn{
+  display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 13px;border-radius:11px;
+  border:1px solid var(--line);background:rgba(255,255,255,.035);color:#d9e0eb;font-size:12px;transition:all .18s;
+}
+.icon-btn svg{width:13px;height:13px}
+.icon-btn:hover{border-color:var(--line-strong);background:rgba(255,255,255,.07);color:#fff}
+.icon-btn:disabled{opacity:.4}
+.speed-control{display:inline-flex;padding:3px;border-radius:11px;border:1px solid var(--line);background:rgba(4,8,15,.55);gap:2px}
+.speed-control button{
+  height:30px;min-width:37px;padding:0 8px;border-radius:8px;border:1px solid transparent;background:transparent;color:var(--muted);
+  font-family:var(--mono);font-size:11px;transition:all .18s;
+}
+.speed-control button:hover{color:#fff}
+.speed-control button.active{background:rgba(245,179,92,.16);border-color:rgba(245,179,92,.38);color:var(--amber-2)}
+.btn{
+  height:40px;padding:0 18px;border-radius:12px;border:1px solid transparent;font-size:13px;font-weight:600;letter-spacing:.04em;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:all .18s;white-space:nowrap;
+}
+.btn-primary{
+  background:linear-gradient(180deg,#f8c477,#eaa34d);color:#1d140a;box-shadow:0 8px 24px rgba(224,150,64,.22),inset 0 1px 0 rgba(255,255,255,.42);
+  border-color:rgba(255,214,158,.4);
+}
+.btn-primary:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.06);box-shadow:0 11px 28px rgba(224,150,64,.3)}
+.btn-primary:active:not(:disabled){transform:translateY(0)}
+.btn-primary:disabled{opacity:.55;filter:saturate(.8)}
+.btn-ghost{background:rgba(255,255,255,.035);border-color:var(--line-strong);color:#dfe5ef}
+.btn-ghost:hover{background:rgba(255,255,255,.075);border-color:rgba(255,255,255,.24);color:#fff}
+.btn-teal{background:linear-gradient(180deg,#7ce9d7,#48b8a7);color:#06201c;border-color:rgba(151,245,231,.4);box-shadow:0 8px 24px rgba(68,180,165,.2)}
+.btn-teal:hover{filter:brightness(1.06);transform:translateY(-1px)}
+.btn-sm{height:34px;padding:0 13px;border-radius:10px;font-size:12px}
+
+/* ---------- sidebar ---------- */
+.side-panel{display:flex;flex-direction:column;gap:14px;height:calc(100vh - 128px);max-height:1040px;min-height:745px;overflow-y:auto;padding-right:3px;scrollbar-gutter:stable}
+.card{padding:18px 20px 17px;flex:none}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.card-badge{font-size:10.5px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--muted);white-space:nowrap}
+.live-dot{display:inline-flex;align-items:center;gap:5px;font-size:10px;color:var(--teal);letter-spacing:.08em}
+.live-dot::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--teal);box-shadow:0 0 8px var(--teal);animation:softPulse 2.2s infinite}
+
+.stage-card{
+  position:relative;overflow:hidden;
+  background:
+    radial-gradient(340px 160px at 100% 0%,rgba(245,179,92,.10),transparent 65%),
+    linear-gradient(160deg,rgba(18,27,43,.94),rgba(9,14,24,.92));
+}
+.stage-card::after{content:"三";position:absolute;right:12px;bottom:-24px;font-family:var(--serif);font-size:150px;font-weight:700;color:rgba(255,255,255,.025);pointer-events:none;line-height:1}
+.stage-main{display:flex;align-items:center;gap:15px;position:relative;z-index:1}
+.stage-index{font-family:var(--serif);font-size:42px;font-weight:700;line-height:1;color:var(--amber);letter-spacing:-.02em;text-shadow:0 0 25px rgba(245,179,92,.22);flex:none;font-variant-numeric:tabular-nums}
+.stage-index span{font-size:14px;color:var(--dim);font-weight:400;letter-spacing:0;margin-left:2px}
+.stage-copy{min-width:0}
+.stage-label{font-size:10.5px;color:var(--muted);letter-spacing:.1em}
+.stage-copy h2{font-family:var(--serif);font-size:23px;line-height:1.2;margin:2px 0 2px;color:#faf2e4;letter-spacing:.03em}
+.stage-epithet{font-size:11.5px;color:var(--amber-2);opacity:.82;letter-spacing:.06em}
+.stage-desc{position:relative;z-index:1;margin:12px 0 14px;padding-left:11px;border-left:2px solid rgba(245,179,92,.4);font-size:12px;line-height:1.75;color:#b8c2d2;min-height:42px}
+.stable-total{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;position:relative;z-index:1}
+.stable-total>div>span{display:block;font-size:10.5px;color:var(--muted);letter-spacing:.08em}
+.stable-number{display:flex;align-items:baseline;gap:5px;margin-top:1px}
+.stable-number strong{font-family:var(--mono);font-size:28px;font-weight:600;color:var(--teal-2);letter-spacing:-.03em;font-variant-numeric:tabular-nums;text-shadow:0 0 20px rgba(110,231,212,.18)}
+.stable-number small{font-size:11px;color:var(--muted)}
+.stage-gap{font-size:10.5px;color:var(--muted);text-align:right;padding-bottom:6px;line-height:1.5}
+.stage-gap b{font-family:var(--mono);color:#e8d6b6;font-weight:500}
+.stage-progress{display:flex;gap:3px;margin:12px 0 11px;height:4px;position:relative;z-index:1}
+.stage-progress i{flex:1;border-radius:99px;background:rgba(255,255,255,.08);transition:background .3s}
+.stage-progress i.done{background:rgba(245,179,92,.62)}
+.stage-progress i.active{background:var(--teal);box-shadow:0 0 10px rgba(110,231,212,.5)}
+.ladder{list-style:none;margin:0;padding:0;display:grid;gap:1px;position:relative;z-index:1}
+.ladder li{display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:7px;font-size:11px;color:var(--dim);transition:all .25s}
+.ladder li .step-dot{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.17);flex:none}
+.ladder li .step-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ladder li .step-range{font-family:var(--mono);font-size:9.5px;opacity:.72;white-space:nowrap}
+.ladder li.passed{color:#b9a98d}
+.ladder li.passed .step-dot{background:rgba(245,179,92,.74)}
+.ladder li.active{color:#f3fbf8;background:rgba(110,231,212,.08);box-shadow:inset 0 0 0 1px rgba(110,231,212,.12)}
+.ladder li.active .step-dot{background:var(--teal);box-shadow:0 0 8px var(--teal)}
+.ladder li.active .step-name{font-weight:600}
+
+.telemetry-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile{padding:11px 12px 10px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.055);min-width:0}
+.tile-label{display:flex;align-items:center;justify-content:space-between;font-size:10px;color:var(--muted);letter-spacing:.06em;margin-bottom:4px}
+.tile strong{display:block;font-family:var(--mono);font-size:20px;font-weight:500;color:#f0eadf;line-height:1.25;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tile strong small{font-family:var(--sans);font-size:10px;color:var(--muted);font-weight:400;margin-left:3px;letter-spacing:0}
+.tile-note{font-size:10px;color:var(--dim);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile.temp-tile{grid-column:1/-1;padding-bottom:12px}
+.temp-top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.temp-state{display:inline-flex;align-items:center;gap:5px;font-size:10px;padding:3px 8px;border-radius:999px;border:1px solid var(--line);white-space:nowrap;margin-bottom:3px}
+.temp-state i{width:5px;height:5px;border-radius:50%;background:currentColor}
+.temp-state.alive{color:var(--teal);border-color:rgba(110,231,212,.28);background:rgba(110,231,212,.07)}
+.temp-state.hot{color:var(--red);border-color:rgba(255,123,111,.3);background:rgba(255,123,111,.07)}
+.temp-state.cold{color:var(--blue);border-color:rgba(143,185,255,.3);background:rgba(143,185,255,.07)}
+.temp-scale{position:relative;height:8px;border-radius:99px;margin-top:10px;background:linear-gradient(90deg,#3e67b3 0%,#5c9fda 22%,#4fc6c2 40%,#74d59d 52%,#d8bf62 72%,#e98a4c 100%)}
+.temp-zone{position:absolute;top:-3px;bottom:-3px;border-left:1px solid rgba(200,255,240,.75);border-right:1px solid rgba(255,210,150,.75);border-radius:3px;background:rgba(255,255,255,.10);pointer-events:none}
+.temp-marker{position:absolute;top:50%;width:12px;height:12px;border-radius:50%;background:#fff;border:2px solid #0c1420;box-shadow:0 0 0 1px rgba(255,255,255,.45),0 0 12px rgba(255,255,255,.55);transform:translate(-50%,-50%);transition:left .22s linear;left:50%}
+.temp-scale-labels{display:flex;justify-content:space-between;margin-top:5px;font-family:var(--mono);font-size:9px;color:var(--dim)}
+.temp-note{font-size:10.5px;color:var(--muted);margin-top:7px;line-height:1.5}
+.telemetry-foot{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);display:grid;gap:6px}
+.kv-row{display:flex;justify-content:space-between;gap:12px;font-size:11px;color:var(--muted)}
+.kv-row b{font-family:var(--mono);font-weight:500;color:#d6dfec;font-variant-numeric:tabular-nums;text-align:right}
+.kv-row b.warn{color:var(--amber)}
+
+.energy-block{padding:11px 12px 10px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.055);margin-bottom:9px}
+.energy-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.energy-top span:first-child{font-size:10.5px;color:var(--muted)}
+.energy-top strong{font-family:var(--mono);font-size:16px;font-weight:500;color:var(--teal);font-variant-numeric:tabular-nums}
+.energy-top strong.warn{color:var(--amber)}
+.energy-bar{height:4px;border-radius:99px;background:rgba(255,255,255,.08);margin-top:7px;overflow:hidden}
+.energy-bar i{display:block;height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,var(--teal),#c1d6a0);transition:width .25s}
+.energy-bar i.warn{background:linear-gradient(90deg,var(--amber),var(--red))}
+.energy-note{font-size:10px;color:var(--dim);margin-top:6px;line-height:1.5}
+.energy-note.warn{color:var(--amber)}
+.system-list{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:0 15px}
+.system-list>div{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px dashed rgba(255,255,255,.065);font-size:10.5px;min-width:0}
+.system-list dt{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.system-list dd{margin:0;font-family:var(--mono);font-size:10.5px;color:#d1daea;white-space:nowrap;font-variant-numeric:tabular-nums}
+
+.history-card .card-badge{font-family:var(--mono)}
+.round-history{display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;padding-right:3px}
+.empty-history{padding:16px 10px;border:1px dashed var(--line);border-radius:12px;text-align:center;font-size:11.5px;color:var(--dim);line-height:1.7}
+.history-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border:1px solid rgba(255,255,255,.055);border-radius:11px;background:rgba(255,255,255,.025);transition:background .2s,opacity .2s}
+.history-row.best{border-color:rgba(245,179,92,.28);background:rgba(245,179,92,.055)}
+.history-left{display:flex;align-items:center;gap:9px;min-width:0}
+.history-no{font-family:var(--serif);font-size:17px;color:#dfc89f;font-weight:600;line-height:1;flex:none;min-width:23px}
+.history-info{min-width:0}
+.history-info strong{display:block;font-size:11.5px;font-weight:600;color:#e9e2d6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.history-info small{display:block;font-size:10px;color:var(--dim);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.history-tags{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex:none}
+.history-tag{font-size:9.5px;line-height:1.25;padding:2px 7px;border-radius:999px;white-space:nowrap;border:1px solid transparent}
+.history-tag.stage{color:#e5cfae;background:rgba(245,179,92,.09);border-color:rgba(245,179,92,.18)}
+.history-tag.reason{color:var(--muted);background:rgba(255,255,255,.04);border-color:var(--line)}
+.history-tag.reason.good{color:var(--teal);border-color:rgba(110,231,212,.2);background:rgba(110,231,212,.07)}
+.history-tag.reason.bad{color:var(--red);border-color:rgba(255,123,111,.2);background:rgba(255,123,111,.06)}
+.history-more{font-size:10px;color:var(--dim);text-align:center;padding:4px 0 0}
+
+.footer{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:0 4px;color:var(--dim);font-size:10.5px;flex-wrap:wrap}
+.footer .tagline{font-family:var(--serif);font-size:12px;letter-spacing:.06em;color:#a59b8a}
+.footer .tech{font-family:var(--mono);letter-spacing:.08em;font-size:9.5px}
+
+/* ---------- modal ---------- */
+.modal-root{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:24px}
+.modal-root[hidden]{display:none}
+.modal-backdrop{position:absolute;inset:0;background:rgba(2,5,10,.78);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);animation:fadeIn .22s ease}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes modalIn{from{opacity:0;transform:translateY(14px) scale(.975)}to{opacity:1;transform:none}}
+.modal-panel{
+  position:relative;width:min(660px,100%);max-height:min(86vh,880px);overflow-y:auto;border-radius:24px;
+  background:
+    radial-gradient(520px 250px at 100% 0%,rgba(245,179,92,.13),transparent 68%),
+    linear-gradient(155deg,#131d2e 0%,#0b121e 56%,#090e18 100%);
+  border:1px solid rgba(255,255,255,.15);box-shadow:0 35px 100px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.1);
+  padding:30px 32px 28px;animation:modalIn .3s cubic-bezier(.2,.8,.2,1);
+}
+.modal-panel.wide{width:min(780px,100%)}
+.modal-panel.game-modal{background:radial-gradient(520px 250px at 100% 0%,rgba(110,231,212,.12),transparent 68%),linear-gradient(155deg,#122031 0%,#0b131f 56%,#090e18 100%)}
+.modal-panel.victory{background:radial-gradient(600px 280px at 50% 0%,rgba(245,179,92,.23),transparent 70%),linear-gradient(155deg,#1d2333 0%,#111827 56%,#090e18 100%)}
+.modal-close{
+  position:absolute;top:16px;right:16px;width:32px;height:32px;border-radius:50%;border:1px solid transparent;background:transparent;color:var(--muted);
+  font-size:22px;line-height:1;display:grid;place-items:center;z-index:2;transition:all .18s;
+}
+.modal-close:hover{background:rgba(255,255,255,.07);border-color:var(--line);color:#fff}
+.modal-kicker{font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--amber);margin-bottom:8px;text-transform:uppercase}
+.modal-kicker.teal{color:var(--teal)}
+.modal-kicker.red{color:var(--red)}
+.modal-title{font-family:var(--serif);font-size:clamp(26px,3vw,34px);font-weight:700;letter-spacing:.04em;margin:0 0 6px;color:#fcf5e8;line-height:1.25;padding-right:24px}
+.modal-subtitle{font-size:13px;color:var(--muted);line-height:1.75;margin:0 0 20px}
+.modal-subtitle strong{color:var(--amber-2);font-weight:500}
+.modal-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:20px}
+.modal-stats.cols-2{grid-template-columns:repeat(2,1fr)}
+.modal-stat{padding:12px 13px;border-radius:13px;border:1px solid rgba(255,255,255,.075);background:rgba(255,255,255,.035);min-width:0}
+.modal-stat span{display:block;font-size:10px;color:var(--muted);letter-spacing:.04em;margin-bottom:4px}
+.modal-stat strong{display:block;font-family:var(--mono);font-size:18px;line-height:1.3;font-weight:500;color:#f0e6d4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.modal-stat strong small{font-family:var(--sans);font-size:10px;color:var(--muted);font-weight:400;margin-left:2px}
+.modal-stat.highlight strong{color:var(--teal-2)}
+.modal-section-label{font-size:11px;letter-spacing:.1em;color:var(--muted);margin:0 0 9px;display:flex;align-items:center;gap:9px}
+.modal-section-label::after{content:"";flex:1;height:1px;background:var(--line)}
+.era-sequence{display:flex;align-items:center;flex-wrap:wrap;gap:6px 4px;padding:13px 14px;border-radius:14px;border:1px solid var(--line);background:rgba(4,8,15,.36);margin-bottom:18px;max-height:178px;overflow-y:auto}
+.seq-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:9px;font-size:11.5px;font-variant-numeric:tabular-nums;border:1px solid transparent;white-space:nowrap}
+.seq-chip.stable{color:#bdf4ea;background:rgba(110,231,212,.09);border-color:rgba(110,231,212,.22)}
+.seq-chip.chaotic{color:#f4d3ad;background:rgba(245,179,92,.09);border-color:rgba(245,179,92,.2)}
+.seq-chip.calibrating{color:#bcc6d8;background:rgba(255,255,255,.045);border-color:var(--line)}
+.seq-chip i{width:5px;height:5px;border-radius:50%;background:currentColor;flex:none}
+.seq-arrow{color:var(--dim);font-size:11px;margin:0 1px;opacity:.8}
+.modal-best{padding:14px 15px;border-radius:15px;border:1px solid rgba(245,179,92,.26);background:linear-gradient(135deg,rgba(245,179,92,.1),rgba(245,179,92,.025));margin-bottom:18px;display:flex;align-items:center;gap:13px;position:relative;overflow:hidden}
+.modal-best .medal{width:42px;height:42px;flex:none;border-radius:50%;border:1px solid rgba(245,179,92,.42);display:grid;place-items:center;color:var(--amber);background:rgba(245,179,92,.1);font-family:var(--serif);font-size:18px;font-weight:700}
+.modal-best .best-copy{min-width:0}
+.modal-best .best-copy span{display:block;font-size:10px;letter-spacing:.09em;color:var(--muted);margin-bottom:2px}
+.modal-best .best-copy strong{display:block;font-family:var(--serif);font-size:17px;font-weight:600;color:#f7e8cf;letter-spacing:.03em;line-height:1.4}
+.modal-best .best-copy small{display:block;font-size:11px;color:#b8aa95;margin-top:2px}
+.modal-note{font-size:11px;color:var(--dim);line-height:1.7;margin:0 0 18px}
+.modal-actions{display:flex;align-items:center;justify-content:flex-end;gap:9px;flex-wrap:wrap;margin-top:4px}
+.modal-round-strip{display:flex;gap:4px;height:4px;margin-bottom:18px;border-radius:99px;overflow:hidden}
+.modal-round-strip i{flex:1;background:rgba(255,255,255,.1);border-radius:99px}
+.modal-round-strip i.good{background:rgba(110,231,212,.55)}
+.modal-round-strip i.best{background:var(--amber)}
+
+/* model dialog */
+.model-body{font-size:12.5px;line-height:1.85;color:#c3cddb}
+.model-body h3{font-family:var(--serif);font-size:16px;letter-spacing:.05em;color:#f1e6d2;margin:22px 0 7px;font-weight:600}
+.model-body h3:first-child{margin-top:0}
+.model-body p{margin:0 0 8px}
+.model-body ul{margin:4px 0 10px;padding-left:18px}
+.model-body li{margin:3px 0}
+.model-body code,.formula{font-family:var(--mono);font-size:11.5px;color:#f1d5a8;background:rgba(245,179,92,.075);border:1px solid rgba(245,179,92,.13);padding:1px 5px;border-radius:5px}
+.model-body .formula{display:block;padding:10px 12px;margin:7px 0;line-height:1.7;color:#e6d6bd;overflow-x:auto}
+.model-callout{border-left:2px solid var(--amber);padding:10px 13px;border-radius:0 11px 11px 0;background:rgba(245,179,92,.065);margin:10px 0 13px;color:#e5d4bc;font-size:12px}
+.model-table{width:100%;border-collapse:collapse;margin:8px 0 12px;font-size:11.5px}
+.model-table th{text-align:left;color:var(--muted);font-weight:500;padding:7px 9px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.025)}
+.model-table td{padding:7px 9px;border-bottom:1px solid rgba(255,255,255,.055);font-family:var(--mono);color:#d9dfe9}
+.model-table td:last-child{font-family:var(--sans)}
+
+/* settings dialog */
+.settings-intro{font-size:12px;color:var(--muted);line-height:1.7;margin:0 0 18px}
+.form-group{margin-bottom:19px}
+.form-group-title{font-family:var(--serif);font-size:15px;color:#f1e6d2;letter-spacing:.04em;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.form-group-title::before{content:"";width:3px;height:13px;border-radius:2px;background:var(--amber)}
+.field-row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px;padding:8px 0;border-bottom:1px dashed rgba(255,255,255,.065)}
+.field-row:last-child{border-bottom:0}
+.field-row label span{display:block;font-size:12px;color:#dfe5ee}
+.field-row label small{display:block;font-size:10.5px;color:var(--dim);margin-top:1px;line-height:1.5}
+.range-wrap{display:flex;align-items:center;gap:9px}
+.range-wrap input[type=range]{width:140px;accent-color:var(--amber);height:4px}
+.range-wrap output{font-family:var(--mono);font-size:11.5px;color:var(--amber-2);min-width:43px;text-align:right}
+.threshold-row{display:grid;grid-template-columns:1fr 150px;align-items:center;gap:12px;padding:6px 0}
+.threshold-row label{font-size:12px;color:#dfe5ee}
+.threshold-row label small{display:block;font-size:10px;color:var(--dim)}
+.threshold-row input[type=number]{
+  width:100%;height:34px;border-radius:9px;border:1px solid var(--line-strong);background:rgba(4,8,15,.55);padding:0 10px;
+  font-family:var(--mono);font-size:12px;color:#f0e6d4;text-align:right;
+}
+.threshold-row input.invalid{border-color:var(--red);box-shadow:0 0 0 2px rgba(255,123,111,.12)}
+.form-error{min-height:18px;font-size:11px;color:var(--red);margin-top:6px}
+.settings-note{font-size:11px;color:var(--dim);line-height:1.7;margin:0 0 16px;padding:10px 12px;border-radius:11px;background:rgba(255,255,255,.03);border:1px solid var(--line)}
+.settings-actions{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:6px}
+
+.toast{
+  position:fixed;left:50%;bottom:30px;transform:translate(-50%,18px);z-index:120;opacity:0;pointer-events:none;
+  background:rgba(18,27,42,.96);border:1px solid var(--line-strong);border-radius:12px;padding:10px 16px;font-size:12px;color:#efe6d6;
+  box-shadow:0 14px 40px rgba(0,0,0,.5);transition:opacity .25s,transform .25s;max-width:min(90vw,520px);text-align:center;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- responsive ---------- */
+@media (max-width:1240px){
+  .workspace{grid-template-columns:minmax(0,1fr) 360px}
+  .app-shell{padding:0 20px 20px}
+  .system-list{grid-template-columns:1fr}
+}
+@media (max-width:1060px){
+  .workspace{grid-template-columns:1fr}
+  .stage-panel{height:auto;min-height:0;max-height:none}
+  .viewport-wrap{height:min(58vw,540px);flex:none;min-height:340px}
+  .side-panel{height:auto;max-height:none;min-height:0;overflow:visible;display:grid;grid-template-columns:1fr 1fr;align-items:start;padding-right:0}
+  .history-card{grid-column:1/-1}
+  .topbar{padding-top:20px}
+  .footer{padding-bottom:8px}
+}
+@media (max-width:720px){
+  .app-shell{padding:0 12px 16px;gap:14px}
+  .topbar{align-items:flex-start;flex-direction:column;gap:12px;padding:18px 4px 0}
+  .brand-mark{width:44px;height:44px;border-radius:13px}
+  .brand-mark svg{width:32px;height:32px}
+  .brand-kicker{font-size:8.5px;letter-spacing:.16em}
+  .brand h1{font-size:22px}
+  .top-actions{justify-content:flex-start;gap:6px}
+  .seed-chip{padding:6px 10px;font-size:11px}
+  .top-btn{padding:7px 10px;font-size:12px}
+  .stage-head{padding:14px 15px 12px}
+  .round-title>span:first-child{font-size:20px}
+  .round-sub{display:none}
+  .era-badge{padding:5px 9px;font-size:11px}
+  .mini-badge{display:none}
+  .viewport-wrap{height:66vw;min-height:300px}
+  .hud-tl{top:12px;left:14px}
+  .hud-value{font-size:23px}
+  .hud-tr{top:13px;right:14px}
+  .hud-reading-line{gap:8px;font-size:10px}
+  .hud-bl{left:14px;bottom:12px;gap:10px;font-size:10px}
+  .hud-br{right:14px;bottom:12px;font-size:9px}
+  .scale-line{width:44px}
+  .orbit-dock{padding:12px 15px 12px}
+  .dock-head h2{font-size:15px}
+  .dock-meta{font-size:10px}
+  .era-foot{gap:8px 14px;font-size:10px}
+  .era-foot small{display:none}
+  .window-meta{width:100%;margin-left:0}
+  .transport{padding:12px 15px 14px;gap:10px}
+  .transport-left,.transport-right{width:100%;justify-content:space-between}
+  .transport-right .btn{flex:1}
+  .speed-control{flex:1;justify-content:space-between}
+  .speed-control button{min-width:0;flex:1}
+  .side-panel{display:flex}
+  .card{padding:16px 16px 15px}
+  .modal-root{padding:10px}
+  .modal-panel{padding:24px 18px 20px;border-radius:20px;max-height:92vh}
+  .modal-stats{grid-template-columns:repeat(2,1fr)}
+  .modal-stats.four-mobile{grid-template-columns:repeat(2,1fr)}
+  .modal-title{font-size:26px}
+  .threshold-row{grid-template-columns:1fr 120px;gap:8px}
+  .range-wrap input[type=range]{width:110px}
+  .footer .tech{display:none}
+  .footer{justify-content:center;text-align:center}
+}
+@media (max-width:420px){
+  .temp-top{flex-wrap:wrap;gap:4px}
+  .hud-tr{display:none}
+  .stage-status .era-badge{max-width:150px;overflow:hidden;text-overflow:ellipsis}
+  .modal-stats{grid-template-columns:1fr 1fr}
+  .modal-actions .btn{flex:1}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;scroll-behavior:auto !important;transition-duration:.001ms !important}
+}
+</style>
+</head>
+<body>
+<div class="cosmos-bg" aria-hidden="true"></div>
+<div class="app-shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 52 52" fill="none">
+          <ellipse cx="26" cy="26" rx="22" ry="10" stroke="rgba(245,179,92,.55)" stroke-width="1" transform="rotate(-24 26 26)"/>
+          <ellipse cx="26" cy="26" rx="22" ry="10" stroke="rgba(143,185,255,.4)" stroke-width="1" transform="rotate(36 26 26)"/>
+          <ellipse cx="26" cy="26" rx="22" ry="10" stroke="rgba(110,231,212,.35)" stroke-width="1" transform="rotate(96 26 26)"/>
+          <circle cx="26" cy="26" r="5.2" fill="url(#brandSun)"/>
+          <g class="orbit"><circle cx="46" cy="17" r="2.2" fill="#f5b35c"/><circle cx="9" cy="38" r="1.8" fill="#8fb9ff"/></g>
+          <circle cx="38" cy="41" r="1.7" fill="#6ee7d4"/>
+          <defs>
+            <radialGradient id="brandSun" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(24.5 24) rotate(45) scale(8)">
+              <stop stop-color="#fff6df"/><stop offset=".5" stop-color="#f5b35c"/><stop offset="1" stop-color="#d16b28"/>
+            </radialGradient>
+          </defs>
+        </svg>
+      </div>
+      <div class="brand-copy">
+        <div class="brand-kicker">TRISOLARIS · CIVILIZATION ORACLE</div>
+        <h1>三体星系文明演算器</h1>
+      </div>
+    </div>
+    <div class="top-actions">
+      <div class="seed-chip" title="本局初始条件由这个随机种子生成"><span>本局种子</span><code id="seedText">—</code></div>
+      <button class="top-btn" id="btnModel" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5V5.5Z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20"/><path d="M8 7.5h8M8 11h5"/></svg>
+        <span>模型说明</span>
+      </button>
+      <button class="top-btn" id="btnSettings" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg>
+        <span>参数</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="stage-panel panel" aria-label="行星观测台">
+      <div class="stage-head">
+        <div class="stage-title-wrap">
+          <div class="round-kicker">OBSERVATION DECK</div>
+          <div class="round-title"><span id="stageRoundTitle">第 1 轮</span><span class="round-sub" id="stageRoundSub">本局第 1 轮</span></div>
+        </div>
+        <div class="stage-status">
+          <span class="era-badge calibrating" id="topEraBadge"><i></i><span>校准纪元窗口…</span></span>
+          <span class="mini-badge" id="topSpeedBadge">1×</span>
+        </div>
+      </div>
+
+      <div class="viewport-wrap">
+        <canvas id="space" aria-label="三颗恒星与行星的实时运动星图"></canvas>
+        <div class="viewport-vignette" aria-hidden="true"></div>
+        <div class="hud hud-tl">
+          <div class="hud-label">本轮历 · ROUND TIME</div>
+          <div class="hud-value"><span id="viewportYear">0.00</span><small>年</small></div>
+        </div>
+        <div class="hud hud-tr">
+          <div class="hud-label">引力主导度 · WINDOW</div>
+          <div class="hud-reading-line"><span>窗口 <b id="viewportW">—</b></span><span>中位 <b id="viewportDom">—</b></span></div>
+        </div>
+        <div class="hud hud-bl">
+          <span class="dot-label"><i style="background:#a9ccff;box-shadow:0 0 7px #a9ccff"></i>恒星 A</span>
+          <span class="dot-label"><i style="background:#ffd27d;box-shadow:0 0 7px #ffd27d"></i>恒星 B</span>
+          <span class="dot-label"><i style="background:#ff9a66;box-shadow:0 0 7px #ff9a66"></i>恒星 C</span>
+          <span class="dot-label"><i style="background:#6ee7d4;box-shadow:0 0 7px #6ee7d4"></i>行星</span>
+        </div>
+        <div class="hud hud-br"><span class="scale-line" id="scaleLine"></span><span id="scaleText">5 AU</span></div>
+        <button class="pause-overlay" id="pauseOverlay" type="button" hidden aria-label="继续推演">
+          <span class="pause-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>
+          <strong>推演已暂停</strong>
+          <span>点击任意处，或按“继续推演”恢复时间</span>
+        </button>
+      </div>
+
+      <div class="orbit-dock">
+        <div class="dock-head">
+          <div>
+            <div class="section-eyebrow">ERA CHRONICLE</div>
+            <h2>本轮纪元交替</h2>
+          </div>
+          <div class="dock-meta" id="dockMeta">恒星特征周期 <b>—</b></div>
+        </div>
+        <div class="era-track-wrap" id="eraTrackWrap">
+          <div class="era-track" id="eraTrack"></div>
+          <div class="era-none" id="eraNone">等待第一个完整观测窗口…</div>
+        </div>
+        <div class="era-foot">
+          <span><i class="legend-dot stable"></i>恒纪元 <small>主导度未超限 · 温度宜居</small></span>
+          <span><i class="legend-dot chaotic"></i>乱纪元 <small>主导度超限或生命区间失守</small></span>
+          <span class="window-meta" id="windowMeta">窗口 —</span>
+        </div>
+      </div>
+
+      <div class="transport">
+        <div class="transport-left">
+          <button id="btnPause" class="icon-btn" type="button" title="暂停 / 继续推演">
+            <svg id="pauseIcon" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
+            <span id="pauseLabel">暂停</span>
+          </button>
+          <div class="speed-control" role="group" aria-label="时间流速">
+            <button type="button" data-speed="1" class="active">1×</button>
+            <button type="button" data-speed="2">2×</button>
+            <button type="button" data-speed="4">4×</button>
+            <button type="button" data-speed="8">8×</button>
+            <button type="button" data-speed="16">16×</button>
+            <button type="button" data-speed="32">32×</button>
+          </div>
+        </div>
+        <div class="transport-right">
+          <button id="btnNext" class="btn btn-primary" type="button">推演中…</button>
+          <button id="btnNew" class="btn btn-ghost" type="button">开启下一局</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="side-panel" aria-label="文明与系统监测">
+      <section class="card stage-card">
+        <div class="card-head">
+          <span class="eyebrow">CIVILIZATION</span>
+          <span class="card-badge" id="bestChip">本局最佳 —</span>
+        </div>
+        <div class="stage-main">
+          <div class="stage-index" id="stageIndex">01<span>/06</span></div>
+          <div class="stage-copy">
+            <div class="stage-label">本轮文明阶段 · 按累计恒纪元年</div>
+            <h2 id="stageName">原始部落</h2>
+            <div class="stage-epithet" id="stageEpithet">石器时代</div>
+          </div>
+        </div>
+        <p class="stage-desc" id="stageDesc">篝火、石器与口耳相传的神话。文明在乱纪元的寒夜里学会仰望。</p>
+        <div class="stable-total">
+          <div>
+            <span>累计恒纪元年 · STABLE YEARS</span>
+            <div class="stable-number"><strong id="stableYears">0.00</strong><small>年</small></div>
+          </div>
+          <div class="stage-gap" id="stageGap">距下一阶段还差 <b>500.00</b> 年</div>
+        </div>
+        <div class="stage-progress" aria-hidden="true">
+          <i data-i="0" class="active"></i><i data-i="1"></i><i data-i="2"></i><i data-i="3"></i><i data-i="4"></i><i data-i="5"></i>
+        </div>
+        <ol class="ladder" id="stageLadder"></ol>
+      </section>
+
+      <section class="card telemetry-card">
+        <div class="card-head">
+          <span class="eyebrow">LIVE TELEMETRY</span>
+          <span class="live-dot">实时遥测</span>
+        </div>
+        <div class="telemetry-grid">
+          <div class="tile">
+            <div class="tile-label"><span>本轮第几年</span></div>
+            <strong><span id="telYears">0.00</span><small>年</small></strong>
+            <div class="tile-note" id="telYearsNote">行星轨道周期 —</div>
+          </div>
+          <div class="tile">
+            <div class="tile-label"><span>当前纪元</span></div>
+            <strong id="telEra" style="font-family:var(--serif);font-size:21px;letter-spacing:.04em">校准中</strong>
+            <div class="tile-note" id="telEraNote">等待窗口蓄满</div>
+          </div>
+          <div class="tile temp-tile">
+            <div class="tile-label"><span>行星表面平衡温度</span><span class="temp-state cold" id="tempState"><i></i>等待数据</span></div>
+            <div class="temp-top">
+              <strong><span id="telTemp">—</span><small>K</small></strong>
+              <span style="font-size:10px;color:var(--dim)">生命区间 250 – 320 K</span>
+            </div>
+            <div class="temp-scale">
+              <i class="temp-zone" id="tempZone"></i>
+              <i class="temp-marker" id="tempMarker"></i>
+            </div>
+            <div class="temp-scale-labels"><span>150 K</span><span>250 K</span><span>320 K</span><span>450 K</span></div>
+            <div class="temp-note" id="tempNote">温度由三颗恒星的辐射通量共同决定</div>
+          </div>
+        </div>
+        <div class="telemetry-foot">
+          <div class="kv-row"><span>窗口主导度中位数 / 阈值</span><b id="domRow">— / 0.25</b></div>
+          <div class="kv-row"><span>连续离开生命区间的计时</span><b id="adverseRow">0.00 / — 年</b></div>
+          <div class="kv-row"><span>最近恒星距离</span><b id="nearestRow">—</b></div>
+        </div>
+      </section>
+
+      <section class="card system-card">
+        <div class="card-head">
+          <span class="eyebrow">SYSTEM DIAGNOSTICS</span>
+          <span class="card-badge" id="integratorBadge">Velocity Verlet</span>
+        </div>
+        <div class="energy-block">
+          <div class="energy-top">
+            <span>恒星系统能量误差 |ΔE / E₀|</span>
+            <strong id="energyValue">0.000%</strong>
+          </div>
+          <div class="energy-bar"><i id="energyBar"></i></div>
+          <div class="energy-note" id="energyNote">辛积分：能量误差有界振荡，监测正常。</div>
+        </div>
+        <dl class="system-list">
+          <div><dt>特征轨道周期 P*</dt><dd id="sysPeriod">—</dd></div>
+          <div><dt>基准步长 dt₀ = P₀/2000</dt><dd id="sysDt">—</dd></div>
+          <div><dt>当前自适应子步</dt><dd id="sysSub">1×</dd></div>
+          <div><dt>Plummer 软化 ε</dt><dd id="sysEps">—</dd></div>
+          <div><dt>当前纪元窗 W</dt><dd id="sysW">—</dd></div>
+          <div><dt>本轮灭绝确认窗</dt><dd id="sysExt">—</dd></div>
+          <div><dt>本轮行星轨道周期</dt><dd id="sysPlanetPeriod">—</dd></div>
+          <div><dt>初筛采样次数</dt><dd id="sysAttempts">—</dd></div>
+        </dl>
+      </section>
+
+      <section class="card history-card">
+        <div class="card-head">
+          <span class="eyebrow">ROUND LEDGER</span>
+          <span class="card-badge" id="historyCount">尚无记录</span>
+        </div>
+        <div class="round-history" id="roundHistory">
+          <div class="empty-history">尚无已终结的轮次。<br>第一簇火种正在恒纪元降临前等待。</div>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <footer class="footer">
+    <div class="tagline">“给岁月以文明，而不是给文明以岁月。”</div>
+    <div class="tech">VELOCITY VERLET · PLUMMER SOFTENING · RESTRICTED THREE-BODY · ZERO DEPENDENCIES</div>
+  </footer>
+</div>
+
+<div class="modal-root" id="modalRoot" hidden>
+  <div class="modal-backdrop" id="modalBackdrop"></div>
+  <div class="modal-panel" id="modalPanel" role="dialog" aria-modal="true" aria-labelledby="modalTitle" tabindex="-1">
+    <button class="modal-close" id="modalClose" type="button" aria-label="关闭弹窗">×</button>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* =====================================================================
+   三体星系文明演算器
+   单位：AU / 恒星质量 / 年；G = 4π²。所有物理常数内联，零外部依赖。
+   恒星与试探行星均用 Velocity Verlet 同步推进；引力使用 Plummer 软化。
+   ===================================================================== */
+'use strict';
+
+const G = 4 * Math.PI * Math.PI;
+const MSTAR = 1.0;
+const MSTOT = 3.0 * MSTAR;
+const RSTAR = 0.00465047;           // AU，太阳半径
+const TEFF = 5772.0;                // K，三颗恒星共用
+const T_LOW = 250.0;
+const T_HIGH = 320.0;
+const HZ_IN = RSTAR * TEFF * TEFF / (2 * T_HIGH * T_HIGH);
+const HZ_OUT = RSTAR * TEFF * TEFF / (2 * T_LOW * T_LOW);
+const SAFE_HZ = 1.06;               // 轮间“最近恒星宜居带内重播”时的安全下限（见模型说明）
+const JOINT_SAFE = 2.5 * HZ_IN;     // 本局初始播种的硬性拒绝下限：最近恒星距离 ≥ 2.5×HZ 内缘
+const PLUMMER_FACTOR = 0.02;
+const STAR_COLLISION_FACTOR = 4.0;
+const PREFILTER_STEPS = 200;
+const MAX_SAMPLES = 60000;
+const MAX_TRAIL = 2000;
+const BASE_STEPS_PER_YEAR_RATE = 2.0; // 1× 时每秒推进的模拟年数
+const STAR_COLORS = ['#a9ccff', '#ffd27d', '#ff9a66'];
+const STAR_NAMES = ['恒星 A', '恒星 B', '恒星 C'];
+const STAR_LETTERS = ['A', 'B', 'C'];
+const VISUAL_TEMPS = [9800, 5772, 3500]; // 仅用于黑体近似配色的展示色温
+
+const DEFAULT_SETTINGS = Object.freeze({
+  dominanceThreshold: 0.25,
+  eraWindowFactor: 0.5,
+  extinctFactor: 1.0,
+  thresholds: Object.freeze([500, 3000, 15000, 50000, 200000])
+});
+const STAGE_DEFS = [
+  { name: '原始部落', epithet: '石器时代', full: '原始部落 / 石器时代', desc: '篝火、石器与口耳相传的神话。文明在乱纪元的寒夜里学会仰望。' },
+  { name: '农业文明', epithet: '城邦与历法', full: '农业文明', desc: '历法、灌溉与城邦。人们第一次把种子埋进恒纪元的土壤。' },
+  { name: '古典帝国', epithet: '青铜 – 铁器时代', full: '古典帝国 / 青铜–铁器时代', desc: '青铜与铁、文字与律法。帝国在恒纪元的晨光中崛起，也学会了记录乱纪元。' },
+  { name: '工业文明', epithet: '蒸汽与钢铁', full: '工业文明', desc: '机器开始替文明计算下一次乱纪元。烟囱伸向天空，像一排等待恒纪元的桅杆。' },
+  { name: '信息 / 早期宇航', epithet: '计算 · 网络 · 远航', full: '信息 / 早期宇航时代', desc: '计算、网络与第一艘离开母星的飞船。文明终于看清三颗太阳的舞蹈。' },
+  { name: '星际文明', epithet: '跨越星海', full: '星际文明', desc: '文明学会了在群星的缝隙中长存。它不再等待恒纪元，而是成为别人的恒纪元。' }
+];
+
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function hypot2(x, y) { return Math.sqrt(x * x + y * y); }
+function randRange(rng, a, b) { return a + (b - a) * rng(); }
+function randAngle(rng) { return rng() * Math.PI * 2; }
+function fmtNum(v, digits = 2) {
+  if (!Number.isFinite(v)) return '—';
+  return Number(v).toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+}
+function fmtThreshold(v) {
+  if (v >= 1000) return Number(v).toLocaleString('en-US', { maximumFractionDigits: Math.abs(v - Math.round(v)) < 1e-9 ? 0 : 1 });
+  return Number(v).toLocaleString('en-US', { maximumFractionDigits: 1 });
+}
+function fmtYear(v, digits = 2) {
+  if (!Number.isFinite(v)) return '—';
+  if (Math.abs(v) >= 100000) return fmtNum(v, 0) + ' 年';
+  return fmtNum(v, digits) + ' 年';
+}
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+}
+
+/* ---------- 可复现随机数 ---------- */
+function hashSeedToUint(str) {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  h ^= h >>> 16; h = Math.imul(h, 2246822507) >>> 0;
+  h ^= h >>> 13; h = Math.imul(h, 3266489909) >>> 0;
+  h ^= h >>> 16;
+  return h >>> 0;
+}
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function randomSeedString() {
+  let s = '';
+  const alphabet = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+  try {
+    const arr = new Uint32Array(6);
+    if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(arr);
+    else for (let i = 0; i < arr.length; i++) arr[i] = Math.floor(Math.random() * 0xffffffff);
+    for (let i = 0; i < arr.length; i++) s += alphabet[arr[i] % alphabet.length];
+  } catch (e) {
+    for (let i = 0; i < 6; i++) s += alphabet[Math.floor(Math.random() * alphabet.length)];
+  }
+  return s.slice(0, 6);
+}
+
+/* ---------- 物理引擎 ---------- */
+function cloneStars(stars) {
+  return stars.map(s => ({ x: s.x, y: s.y, vx: s.vx, vy: s.vy }));
+}
+function clonePlanet(p) { return { x: p.x, y: p.y, vx: p.vx, vy: p.vy }; }
+
+function characteristic(stars) {
+  let invSum = 0;
+  const rs = [];
+  for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) {
+    const r = hypot2(stars[i].x - stars[j].x, stars[i].y - stars[j].y);
+    rs.push(r);
+    invSum += 1 / Math.max(r, 1e-9);
+  }
+  const rh = 3 / invSum;
+  const P = 2 * Math.PI * Math.sqrt(rh * rh * rh / (G * MSTOT));
+  return { rh, P, rs };
+}
+function systemEnergy(stars, eps) {
+  let E = 0;
+  for (let i = 0; i < 3; i++) E += 0.5 * MSTAR * (stars[i].vx * stars[i].vx + stars[i].vy * stars[i].vy);
+  for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) {
+    const dx = stars[i].x - stars[j].x, dy = stars[i].y - stars[j].y;
+    E -= G * MSTAR * MSTAR / Math.sqrt(dx * dx + dy * dy + eps * eps);
+  }
+  return E;
+}
+function starCenter(stars) {
+  return {
+    x: (stars[0].x + stars[1].x + stars[2].x) / 3,
+    y: (stars[0].y + stars[1].y + stars[2].y) / 3,
+    vx: (stars[0].vx + stars[1].vx + stars[2].vx) / 3,
+    vy: (stars[0].vy + stars[1].vy + stars[2].vy) / 3
+  };
+}
+
+/* 速度 Verlet 专用暂存区（单线程顺序调用） */
+const _sAx = [0, 0, 0], _sAy = [0, 0, 0], _sNx = [0, 0, 0], _sNy = [0, 0, 0];
+const _pA = [0, 0], _pNextA = [0, 0];
+function starAccel(stars, eps, outX, outY) {
+  const eps2 = eps * eps;
+  for (let i = 0; i < 3; i++) {
+    let ax = 0, ay = 0;
+    const xi = stars[i].x, yi = stars[i].y;
+    for (let j = 0; j < 3; j++) {
+      if (i === j) continue;
+      const dx = stars[j].x - xi, dy = stars[j].y - yi;
+      const s = dx * dx + dy * dy + eps2;
+      const inv = G * MSTAR / (s * Math.sqrt(s));
+      ax += dx * inv; ay += dy * inv;
+    }
+    outX[i] = ax; outY[i] = ay;
+  }
+}
+function planetAccel(planet, stars, eps, out) {
+  const eps2 = eps * eps;
+  let ax = 0, ay = 0;
+  for (let i = 0; i < 3; i++) {
+    const dx = stars[i].x - planet.x, dy = stars[i].y - planet.y;
+    const s = dx * dx + dy * dy + eps2;
+    const inv = G * MSTAR / (s * Math.sqrt(s));
+    ax += dx * inv; ay += dy * inv;
+  }
+  out[0] = ax; out[1] = ay;
+}
+/* 同步的 Velocity Verlet（kick 的等价位移形式，全部四体同一 h） */
+function verletStep(stars, planet, eps, h) {
+  starAccel(stars, eps, _sAx, _sAy);
+  planetAccel(planet, stars, eps, _pA);
+  const hh = 0.5 * h * h;
+  for (let i = 0; i < 3; i++) {
+    const s = stars[i];
+    s.x += s.vx * h + _sAx[i] * hh;
+    s.y += s.vy * h + _sAy[i] * hh;
+  }
+  planet.x += planet.vx * h + _pA[0] * hh;
+  planet.y += planet.vy * h + _pA[1] * hh;
+  // 新位置上的加速度
+  starAccel(stars, eps, _sNx, _sNy);
+  planetAccel(planet, stars, eps, _pNextA);
+  const h2 = 0.5 * h;
+  for (let i = 0; i < 3; i++) {
+    const s = stars[i];
+    s.vx += (_sAx[i] + _sNx[i]) * h2;
+    s.vy += (_sAy[i] + _sNy[i]) * h2;
+  }
+  planet.vx += (_pA[0] + _pNextA[0]) * h2;
+  planet.vy += (_pA[1] + _pNextA[1]) * h2;
+}
+
+function temperatureAt(px, py, stars) {
+  let invD2 = 0;
+  for (let i = 0; i < 3; i++) {
+    const dx = px - stars[i].x, dy = py - stars[i].y;
+    invD2 += 1 / Math.max(dx * dx + dy * dy, 1e-18);
+  }
+  const dEff = 1 / Math.sqrt(invD2);
+  const T = TEFF * Math.sqrt(RSTAR / (2 * dEff));
+  return { T, dEff };
+}
+function dominanceAt(px, py, stars, eps) {
+  const eps2 = eps * eps;
+  const ds2 = [0, 0, 0];
+  const fx = [0, 0, 0], fy = [0, 0, 0];
+  for (let i = 0; i < 3; i++) {
+    const dx = stars[i].x - px, dy = stars[i].y - py;
+    const d2 = dx * dx + dy * dy;
+    ds2[i] = d2;
+    const s = d2 + eps2;
+    const inv = G * MSTAR / (s * Math.sqrt(s));
+    fx[i] = dx * inv; fy[i] = dy * inv;
+  }
+  let near = 0;
+  if (ds2[1] < ds2[near]) near = 1;
+  if (ds2[2] < ds2[near]) near = 2;
+  const o1 = (near + 1) % 3, o2 = (near + 2) % 3;
+  const farX = fx[o1] + fx[o2], farY = fy[o1] + fy[o2];
+  const nearMag = hypot2(fx[near], fy[near]);
+  const farMag = hypot2(farX, farY);
+  return { ratio: farMag / Math.max(nearMag, 1e-30), nearest: near, distances: [Math.sqrt(ds2[0]), Math.sqrt(ds2[1]), Math.sqrt(ds2[2])] };
+}
+function nearestStarInfo(px, py, stars) {
+  let near = 0;
+  let dmin = hypot2(px - stars[0].x, py - stars[0].y);
+  for (let i = 1; i < 3; i++) {
+    const d = hypot2(px - stars[i].x, py - stars[i].y);
+    if (d < dmin) { dmin = d; near = i; }
+  }
+  return { nearest: near, dmin };
+}
+function starMinPair(stars) {
+  let min = Infinity, a = 0, b = 1;
+  for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) {
+    const d = hypot2(stars[i].x - stars[j].x, stars[i].y - stars[j].y);
+    if (d < min) { min = d; a = i; b = j; }
+  }
+  return { min, a, b };
+}
+
+/* ---------- 初始条件：受扰拉格朗日 + 拒绝采样 ---------- */
+function generateStars(rng) {
+  const L = randRange(rng, 3.6, 5.0);
+  const theta = randAngle(rng);
+  const vc0 = Math.sqrt(G * MSTAR / L);
+  const pos = [], vel = [];
+  for (let k = 0; k < 3; k++) {
+    const a = theta + k * 2 * Math.PI / 3;
+    const R = L / Math.sqrt(3);
+    const bx = R * Math.cos(a), by = R * Math.sin(a);
+    const nr = 0.15 * L * Math.sqrt(rng()), na = randAngle(rng);
+    const x = bx + nr * Math.cos(na), y = by + nr * Math.sin(na);
+    pos.push([x, y]);
+    const r = hypot2(x, y), ang = Math.atan2(y, x), f = randRange(rng, 0.8, 1.2);
+    let vx = -Math.sin(ang) * vc0 * f, vy = Math.cos(ang) * vc0 * f;
+    const pr = 0.04 * vc0 * Math.sqrt(rng()), pa = randAngle(rng);
+    vx += pr * Math.cos(pa); vy += pr * Math.sin(pa);
+    vel.push([vx, vy]);
+  }
+  let cx = 0, cy = 0, vxbar = 0, vybar = 0;
+  for (let i = 0; i < 3; i++) { cx += pos[i][0] / 3; cy += pos[i][1] / 3; vxbar += vel[i][0] / 3; vybar += vel[i][1] / 3; }
+  const stars = [];
+  for (let i = 0; i < 3; i++) stars.push({ x: pos[i][0] - cx, y: pos[i][1] - cy, vx: vel[i][0] - vxbar, vy: vel[i][1] - vybar });
+  return { stars, L };
+}
+
+function samplePlanet(stars, rng, parentOrder, eps, targetLo = T_LOW + 15, targetHi = T_HIGH - 15) {
+  let attempts = 0;
+  for (const parent of parentOrder) {
+    for (let k = 0; k < 48; k++) {
+      attempts++;
+      const target = randRange(rng, targetLo, targetHi);
+      const ang = randAngle(rng);
+      const cosA = Math.cos(ang), sinA = Math.sin(ang);
+      const T_at = r => temperatureAt(stars[parent].x + r * cosA, stars[parent].y + r * sinA, stars).T;
+      const tIn = T_at(HZ_IN), tOut = T_at(HZ_OUT);
+      if (!(tIn >= target && tOut <= target)) continue;
+      let lo = HZ_IN, hi = HZ_OUT;
+      for (let it = 0; it < 40; it++) {
+        const mid = (lo + hi) * 0.5;
+        if (T_at(mid) > target) lo = mid; else hi = mid;
+      }
+      const r = (lo + hi) * 0.5;
+      const px = stars[parent].x + r * cosA, py = stars[parent].y + r * sinA;
+      const info = nearestStarInfo(px, py, stars);
+      const dmin = info.dmin;
+      // 保护性下限：不能让行星开局就处在致死高温或另一颗恒星的近旁
+      if (info.nearest !== parent) continue;
+      if (dmin < SAFE_HZ * HZ_IN) continue;
+      const actualT = temperatureAt(px, py, stars).T;
+      if (actualT < T_LOW + 2 || actualT > T_HIGH - 2) continue;
+      const sign = rng() < 0.72 ? 1 : -1;
+      const vc = Math.sqrt(G * MSTAR / r) * randRange(rng, 0.96, 1.04);
+      const p = {
+        x: px, y: py,
+        vx: stars[parent].vx + sign * vc * (-sinA),
+        vy: stars[parent].vy + sign * vc * cosA
+      };
+      return { planet: p, parent, r, targetT: target, actualT, dmin, attempts };
+    }
+  }
+  return null;
+}
+
+function passesPrefilter(stars, planet, eps, dt0) {
+  const com = starCenter(stars);
+  const d0 = hypot2(planet.x - com.x, planet.y - com.y);
+  const s = cloneStars(stars), p = clonePlanet(planet);
+  for (let k = 0; k < PREFILTER_STEPS; k++) {
+    verletStep(s, p, eps, dt0);
+    const c = starCenter(s);
+    if (hypot2(p.x - c.x, p.y - c.y) > 5 * d0) return false;
+    for (let i = 0; i < 3; i++) {
+      if (hypot2(p.x - s[i].x, p.y - s[i].y) < 2 * RSTAR) return false;
+    }
+  }
+  return true;
+}
+
+/* 本局初始播种：精确执行 d_min ≥ 2.5×HZ_IN 的拒绝条件。
+   当行星与每颗恒星都至少相距 2.5×HZ_IN 时，它必然不在一颗恒星的单星宜居带内；
+   若仍要处在 250–320 K，只能位于三颗恒星共同供暖的“联合宜居带”（通常在系统质心附近）。
+   这里在质心周围做带随机偏移的网格搜索，收集温度在 251.5–265.5 K 的候选点；
+   每个候选点给予很小的质心系初速度，并逐一通过 200 步预演筛选。 */
+function sampleJointPlanet(stars, rng, eps, dt0) {
+  const com = starCenter(stars);
+  const step = 0.09, half = 2.8, n = Math.ceil(half / step);
+  const ox = randRange(rng, -0.045, 0.045), oy = randRange(rng, -0.045, 0.045);
+  const cands = [];
+  for (let ix = -n; ix <= n; ix++) for (let iy = -n; iy <= n; iy++) {
+    const x = com.x + ox + ix * step, y = com.y + oy + iy * step;
+    if (hypot2(x - com.x, y - com.y) > half) continue;
+    let dmin2 = Infinity, nearest = 0;
+    for (let i = 0; i < 3; i++) {
+      const dx = x - stars[i].x, dy = y - stars[i].y, d2 = dx * dx + dy * dy;
+      if (d2 < dmin2) { dmin2 = d2; nearest = i; }
+    }
+    const dmin = Math.sqrt(dmin2);
+    if (dmin < JOINT_SAFE + 0.003) continue;
+    const T = temperatureAt(x, y, stars).T;
+    if (T >= T_LOW + 1.5 && T <= 265.5) cands.push({ x, y, T, dmin, parent: nearest });
+  }
+  for (let i = cands.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    const tmp = cands[i]; cands[i] = cands[j]; cands[j] = tmp;
+  }
+  const vscale = Math.sqrt(G * MSTOT / JOINT_SAFE);
+  const tries = Math.min(8, cands.length);
+  for (let k = 0; k < tries; k++) {
+    const c = cands[k];
+    const speed = 0.03 * vscale * rng(), ang = randAngle(rng);
+    const p = { x: c.x, y: c.y, vx: com.vx + speed * Math.cos(ang), vy: com.vy + speed * Math.sin(ang) };
+    if (passesPrefilter(stars, p, eps, dt0)) {
+      return { planet: p, parent: c.parent, r: c.dmin, targetT: null, actualT: c.T, dmin: c.dmin, attempts: k + 1, joint: true, candidates: cands.length };
+    }
+  }
+  return null;
+}
+
+function generateInitial(rng) {
+  const stats = { attempts: 0, starPair: 0, energy: 0, zone: 0, prefilter: 0 };
+  for (let attempt = 1; attempt <= 5000; attempt++) {
+    stats.attempts = attempt;
+    const gs = generateStars(rng);
+    const stars = gs.stars, L = gs.L;
+    const eps = PLUMMER_FACTOR * L;
+    const ch0 = characteristic(stars);
+    // 1) 任意两颗恒星初始距离 ≥ 0.8 L
+    if (Math.min(...ch0.rs) < 0.8 * L) { stats.starPair++; continue; }
+    // 2) 总能量必须为负（束缚态）
+    const E0 = systemEnergy(stars, eps);
+    if (!(E0 < 0)) { stats.energy++; continue; }
+    const P0 = ch0.P, dt0 = P0 / 2000;
+    // 3) 精确拒绝 d_min < 2.5×HZ_IN，并要求初始温度在生命区间内；
+    //    联合宜居带采样内部已完成 200 步预演（d_com ≤ 5×d0 且不坠星）。
+    const placement = sampleJointPlanet(stars, rng, eps, dt0);
+    if (!placement) { stats.zone++; continue; }
+    return { stars, planet: placement.planet, placement, L, eps, P0, dt0, E0, rChar0: ch0.rh, stats, attempts: attempt };
+  }
+  return null;
+}
+
+function placeForNextRound(stars, rng, fromPlanet, eps, dt0) {
+  const order = [0, 1, 2].sort((a, b) => hypot2(fromPlanet.x - stars[a].x, fromPlanet.y - stars[a].y) - hypot2(fromPlanet.x - stars[b].x, fromPlanet.y - stars[b].y));
+  let lastPlacement = null;
+  for (let tryIndex = 0; tryIndex < 6; tryIndex++) {
+    const placement = samplePlanet(stars, rng, order, eps);
+    if (!placement) break;
+    lastPlacement = placement;
+    if (passesPrefilter(stars, placement.planet, eps, dt0)) return placement;
+  }
+  // 很罕见：6 次安全预检始终通不过，但已有宜居带内的合法位置。接受上一次结果并标注，避免停止推演。
+  if (lastPlacement) {
+    lastPlacement.prefilterSkipped = true;
+    return lastPlacement;
+  }
+  // 放宽目标温度到整个生命区间，仍要求 250–320 K 内
+  const wideOrder = [0, 1, 2].sort((a, b) => hypot2(fromPlanet.x - stars[a].x, fromPlanet.y - stars[a].y) - hypot2(fromPlanet.x - stars[b].x, fromPlanet.y - stars[b].y));
+  const wide = samplePlanet(stars, rng, wideOrder, eps, T_LOW + 2, T_HIGH - 2);
+  if (wide) wide.prefilterSkipped = true;
+  return wide;
+}
+
+/* ---------- 设置 / 阶段 ---------- */
+let settings = {
+  dominanceThreshold: DEFAULT_SETTINGS.dominanceThreshold,
+  eraWindowFactor: DEFAULT_SETTINGS.eraWindowFactor,
+  extinctFactor: DEFAULT_SETTINGS.extinctFactor,
+  thresholds: DEFAULT_SETTINGS.thresholds.slice()
+};
+function stageFor(stableYears, thresholds) {
+  const th = thresholds || settings.thresholds;
+  let index = 0;
+  for (let i = 0; i < 5; i++) if (stableYears >= th[i]) index = i + 1;
+  return Object.assign({ index, thresholds: th.slice() }, STAGE_DEFS[index]);
+}
+function recomputeStages() {
+  if (!app.game) return;
+  for (const r of app.game.rounds) {
+    const st = stageFor(r.stableYears, settings.thresholds);
+    r.stageIndexAtEnd = st.index;
+    r.stageSnapshot = Object.assign({}, st);
+  }
+  app.game.best = null;
+  for (const r of app.game.rounds) {
+    if (!app.game.best || r.stableYears > app.game.best.stableYears + 1e-12) {
+      app.game.best = { roundNo: r.no, stableYears: r.stableYears, stageName: STAGE_DEFS[r.stageIndexAtEnd].name, stageEpithet: STAGE_DEFS[r.stageIndexAtEnd].epithet, stageIndex: r.stageIndexAtEnd };
+    }
+  }
+}
+
+/* ---------- 应用状态 ---------- */
+const app = {
+  seed: '',
+  rng: null,
+  speed: 1,
+  stars: [], planet: null,
+  L: 0, eps: 0, E0: 0, P0: 0, dt0: 0, gameCharR: 0,
+  game: null, round: null,
+  accumulator: 0, lastTs: 0,
+  trail: [],
+  camera: { cx: 0, cy: 0, fitR: 7, initialized: false },
+  modal: { type: null, dismissible: false },
+  toastTimer: null,
+  dpr: 1,
+  canvas: { w: 800, h: 500 },
+  starfield: null,
+  debugMode: false
+};
+
+function liveStableYears(round, t) {
+  if (!round) return 0;
+  if (round.era !== true) return round.committedStable;
+  return round.committedStable + Math.max(0, t - round.segStart);
+}
+function maxRoundYears() { return Math.max(500000, settings.thresholds[4] * 2); }
+
+function createRound(placement) {
+  const roundPeriod = 2 * Math.PI * Math.sqrt(placement.r * placement.r * placement.r / (G * MSTAR));
+  const ch = characteristic(app.stars);
+  const round = {
+    no: app.game.roundNo,
+    years: 0,
+    parentStar: placement.parent,
+    parentName: STAR_NAMES[placement.parent],
+    r0: placement.r,
+    startTemp: placement.actualT,
+    targetTemp: placement.targetT,
+    roundPeriod,
+    rChar0: ch.rh,
+    extWindow: settings.extinctFactor * roundPeriod,
+    era: null, segStart: 0, committedStable: 0, segments: [], pending: null,
+    samplesT: [], samplesD: [], samplesTmp: [],
+    windowW: 0, eraPeriod: 0, domMed: null, tempMed: null, raw: null, classified: false,
+    adverseSince: null, adverseKind: null,
+    lastTemp: placement.actualT, lastDom: null, lastSubsteps: 1, lastNearestDist: placement.dmin, lastNearestStar: placement.parent,
+    lastDm: placement.dmin, lastTempD: null,
+    trail: [],
+    stableYears: 0,
+    ended: false, endReason: null, endDetail: null, stageIndexAtEnd: 0, stageSnapshot: null,
+    initAttempts: placement.attempts || 0,
+    prefilterSkipped: !!placement.prefilterSkipped,
+    liveStableShown: 0
+  };
+  app.round = round;
+  app.planet = placement.planet;
+  app.trail = round.trail;
+  app.accumulator = 0;
+  round.trail.push({ x: app.planet.x, y: app.planet.y });
+  return round;
+}
+
+function newGame(seedToUse, options = {}) {
+  closeModal();
+  let seed = (seedToUse || randomSeedString()).toUpperCase();
+  if (!/^[A-Z0-9_-]{1,16}$/.test(seed)) seed = randomSeedString();
+  let init = null;
+  for (let tries = 0; tries < 6 && !init; tries++) {
+    app.seed = seed; app.rng = mulberry32(hashSeedToUint(seed));
+    init = generateInitial(app.rng);
+    if (!init) seed = randomSeedString();
+  }
+  if (!init) { showToast('初始条件生成失败，请再试一次。'); return false; }
+  app.stars = init.stars;
+  app.planet = init.planet;
+  app.L = init.L; app.eps = init.eps; app.E0 = init.E0; app.P0 = init.P0; app.dt0 = init.dt0; app.gameCharR = init.rChar0;
+  app.game = {
+    phase: 'running', roundNo: 1,
+    rounds: [], completedYears: 0, best: null,
+    endReason: null, endDetail: null, victory: false, pendingGameEnd: false,
+    attemptStats: init.stats, initialAttempts: init.attempts, initialPlacement: init.placement
+  };
+  app.camera.initialized = false;
+  createRound(init.placement);
+  app.accumulator = 0; app.lastTs = 0;
+  syncControls();
+  updateAllUI();
+  if (!options.silent) showToast(`新的一局 · 种子 ${app.seed} · 三颗恒星已重新就位`);
+  return true;
+}
+
+function startNextRound() {
+  const g = app.game;
+  if (!g || g.phase !== 'roundOver' || g.pendingGameEnd) return;
+  const placement = placeForNextRound(app.stars, app.rng, app.planet, app.eps, app.dt0);
+  if (!placement) {
+    g.phase = 'gameOver'; g.endReason = 'noPlacement'; g.endDetail = {}; g.pendingGameEnd = false;
+    closeModal(); syncControls(); updateAllUI(); showGameEndModal();
+    return;
+  }
+  g.roundNo++;
+  createRound(placement);
+  g.phase = 'running';
+  app.lastTs = 0;
+  closeModal();
+  syncControls();
+  updateAllUI();
+  showToast(`第 ${g.roundNo} 轮开始 · 行星在${roundParentName(placement.parent)}的宜居带重新播下火种`);
+}
+function roundParentName(i) { return STAR_NAMES[i]; }
+
+/* ---------- 一轮的推进 ---------- */
+function pushTrail(round, p) {
+  const tr = round.trail;
+  if (!tr.length || hypot2(p.x - tr[tr.length - 1].x, p.y - tr[tr.length - 1].y) > 1e-5) {
+    tr.push({ x: p.x, y: p.y });
+    if (tr.length > MAX_TRAIL + 500) tr.splice(0, 500);
+  }
+}
+
+function stepSimulation() {
+  const round = app.round, g = app.game;
+  if (!round || round.ended || g.phase !== 'running') return;
+  const p = app.planet, stars = app.stars;
+  const nearInfo = nearestStarInfo(p.x, p.y, stars);
+  const dmin = nearInfo.dmin;
+  // 自适应子步：在 1×HZ 内缘之外为 1；贴近恒星时平滑增大，到 2 R_s 时为 8
+  const prox = clamp((HZ_IN - dmin) / Math.max(HZ_IN - 2 * RSTAR, 1e-6), 0, 1);
+  const sub = Math.max(1, Math.min(8, Math.ceil(Math.pow(8, prox))));
+  const h = app.dt0 / sub;
+  for (let k = 0; k < sub; k++) verletStep(stars, p, app.eps, h);
+  round.lastSubsteps = sub;
+  round.years += app.dt0;
+  const t = round.years;
+  const ti = temperatureAt(p.x, p.y, stars);
+  const T = ti.T;
+  const dom = dominanceAt(p.x, p.y, stars, app.eps);
+  round.lastTemp = T; round.lastDm = ti.dEff; round.lastDom = dom.ratio;
+  round.lastNearestDist = dmin; round.lastNearestStar = nearInfo.nearest;
+  pushTrail(round, p);
+  round.samplesT.push(t); round.samplesD.push(dom.ratio); round.samplesTmp.push(T);
+  if (round.samplesT.length > MAX_SAMPLES) {
+    const drop = 12000;
+    round.samplesT.splice(0, drop); round.samplesD.splice(0, drop); round.samplesTmp.splice(0, drop);
+  }
+  // 按动力学时标抽样判定：高倍速下也在每个 W/6 内检查一次窗口，
+  // 避免一帧跨越多个年份时漏掉短暂的纪元切换。
+  const wNow = round.windowW > 0 ? round.windowW : settings.eraWindowFactor * characteristic(stars).P;
+  if (round.eraCalcT === undefined || round.eraCalcT === null || t - round.eraCalcT >= wNow / 6) {
+    classifyEra(t);
+  }
+  // 1) 存活成功：累计恒纪元年达到最后一个门槛
+  const live = liveStableYears(round, t);
+  round.liveStableShown = live;
+  if (live >= settings.thresholds[4] - 1e-12) {
+    endRound('victory', { threshold: settings.thresholds[4], stableYears: live });
+    return;
+  }
+  // 2) 行星坠入恒星
+  let collisionStar = -1, collisionDist = 0;
+  for (let i = 0; i < 3; i++) {
+    const d = hypot2(p.x - stars[i].x, p.y - stars[i].y);
+    if (d < 2 * RSTAR) { collisionStar = i; collisionDist = d; break; }
+  }
+  if (collisionStar >= 0) { endRound('planetStar', { star: collisionStar, dist: collisionDist }); return; }
+  // 3) 恒星近距碰撞：引力场剧变
+  const sp = starMinPair(stars);
+  if (sp.min < STAR_COLLISION_FACTOR * RSTAR) { endRound('starcoll', { pair: [sp.a, sp.b], dist: sp.min }); return; }
+  // 4) 行星被弹射并永久失温
+  const com = starCenter(stars);
+  const rpCom = hypot2(p.x - com.x, p.y - com.y);
+  if (rpCom > 2.5 * round.rChar0 && T < T_LOW) {
+    const ns = stars[nearInfo.nearest];
+    const dvx = p.vx - ns.vx, dvy = p.vy - ns.vy;
+    const twoBodyE = 0.5 * (dvx * dvx + dvy * dvy) - G * MSTAR / Math.max(dmin, 1e-12);
+    if (twoBodyE > 0 || rpCom > 8 * round.rChar0) {
+      endRound('ejected', { rcom: rpCom, rChar0: round.rChar0, temp: T, twoBodyEnergy: twoBodyE, nearestStar: nearInfo.nearest });
+      return;
+    }
+  }
+  // 5) 灭绝确认：连续离开生命区间超过确认窗口
+  if (T < T_LOW || T > T_HIGH) {
+    if (round.adverseSince === null) { round.adverseSince = t; round.adverseKind = T < T_LOW ? 'cold' : 'hot'; }
+    else round.adverseKind = T < T_LOW ? 'cold' : 'hot';
+    if (t - round.adverseSince >= round.extWindow - 1e-12) {
+      endRound('extinction', { kind: round.adverseKind, duration: t - round.adverseSince, threshold: round.extWindow });
+      return;
+    }
+  } else {
+    round.adverseSince = null; round.adverseKind = null;
+  }
+  // 6) 超长推演保护（正常混沌系统几乎不会触及）
+  if (t > maxRoundYears()) { endRound('limit', { limit: maxRoundYears() }); return; }
+}
+
+function lowerBound(arr, x) {
+  let lo = 0, hi = arr.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    if (arr[mid] < x) lo = mid + 1; else hi = mid;
+  }
+  return lo;
+}
+function medianOfSorted(a) {
+  const n = a.length;
+  if (!n) return NaN;
+  const m = n >> 1;
+  return (n & 1) ? a[m] : (a[m - 1] + a[m]) * 0.5;
+}
+function medianOfSlice(arr, lo, hi) {
+  const w = arr.slice(lo, hi).sort((a, b) => a - b);
+  return medianOfSorted(w);
+}
+
+/* 判定当前窗口。每帧调用一次；窗口、采样都锚定在动力学时标上。 */
+function classifyEra(t) {
+  const round = app.round;
+  if (!round || round.ended) return;
+  const ch = characteristic(app.stars);
+  const W = settings.eraWindowFactor * ch.P;
+  round.windowW = W; round.eraPeriod = ch.P;
+  round.eraCalcT = t;
+  const n = round.samplesT.length;
+  if (n === 0) return;
+  // 需要完整覆盖 [t-W, t] 的历史；若历史不足则继续“校准中”
+  if (round.samplesT[0] > t - W + app.dt0 * 0.51) return;
+  const lo = lowerBound(round.samplesT, t - W);
+  const cnt = n - lo;
+  if (cnt <= 0) return;
+  const domMed = medianOfSlice(round.samplesD, lo, n);
+  const tempMed = medianOfSlice(round.samplesTmp, lo, n);
+  const raw = (domMed > settings.dominanceThreshold) && (tempMed >= T_LOW - 1e-9) && (tempMed <= T_HIGH + 1e-9);
+  round.domMed = domMed; round.tempMed = tempMed; round.raw = raw; round.classified = true;
+  if (round.era === null) {
+    round.era = raw; round.segStart = 0; round.pending = null;
+    round.segments.push({ era: raw, start: 0 });
+  } else if (raw === round.era) {
+    round.pending = null;
+  } else {
+    if (!round.pending || round.pending.era !== raw) {
+      round.pending = { era: raw, since: t, hold: 0.5 * W };
+    }
+    if (t - round.pending.since >= round.pending.hold - 1e-12) {
+      const sw = round.pending;
+      const prev = round.segments[round.segments.length - 1];
+      const switchT = clamp(sw.since, prev.start, t);
+      prev.end = switchT;
+      if (prev.era === true) round.committedStable += switchT - prev.start;
+      round.segments.push({ era: sw.era, start: switchT });
+      round.era = sw.era; round.segStart = switchT; round.pending = null;
+    }
+  }
+}
+
+function endRound(reason, detail) {
+  const round = app.round, g = app.game;
+  if (!round || round.ended) return;
+  const t = round.years;
+  // 先把截至 t 的最新完整窗口纳入判定，避免结算时丢失最后一段纪元。
+  classifyEra(t);
+  // 关闭当前纪元段
+  if (round.segments.length === 0) round.segments.push({ era: null, start: 0 });
+  const last = round.segments[round.segments.length - 1];
+  if (last.end === undefined || last.end === null) last.end = t;
+  round.stableYears = round.era === null ? 0 : round.committedStable + (round.era === true ? Math.max(0, t - round.segStart) : 0);
+  round.stableYears = Math.max(0, Math.min(round.stableYears, t));
+  round.ended = true; round.endReason = reason; round.endDetail = detail || {};
+  if (round.adverseSince !== null) round.adverseEnded = t - round.adverseSince;
+  const st = stageFor(round.stableYears, settings.thresholds);
+  round.stageIndexAtEnd = st.index; round.stageSnapshot = Object.assign({}, st);
+  g.rounds.push(round);
+  g.completedYears += t;
+  if (!g.best || round.stableYears > g.best.stableYears + 1e-12) {
+    g.best = { roundNo: round.no, stableYears: round.stableYears, stageName: STAGE_DEFS[st.index].name, stageEpithet: STAGE_DEFS[st.index].epithet, stageIndex: st.index };
+  }
+  g.endReason = null; g.endDetail = null; g.pendingGameEnd = false; g.victory = false;
+  if (reason !== 'extinction') {
+    g.endReason = reason; g.endDetail = detail || {}; g.pendingGameEnd = true; g.victory = (reason === 'victory');
+  }
+  app.accumulator = 0;
+  syncControls();
+  updateAllUI();
+  if (reason === 'victory') {
+    g.phase = 'gameOver'; g.pendingGameEnd = false;
+    showGameEndModal();
+  } else {
+    g.phase = 'roundOver';
+    showRoundModal();
+  }
+}
+
+function continueAfterRoundModal() {
+  const g = app.game;
+  if (!g) return;
+  if (g.phase === 'roundOver') {
+    if (g.pendingGameEnd) {
+      closeModal();
+      g.phase = 'gameOver'; g.pendingGameEnd = false;
+      syncControls(); updateAllUI();
+      showGameEndModal();
+    } else {
+      startNextRound();
+    }
+  } else if (g.phase === 'gameOver') {
+    showGameEndModal();
+  }
+}
+
+/* =====================================================================
+   界面层：DOM 缓存 / 弹窗 / 参数 / 遥测 / 星图绘制 / 事件
+   ===================================================================== */
+const els = {};
+let _lastLadderKey = '', _lastHistoryKey = '', _lastEraSig = '', _lastStageKey = '';
+const PAUSE_SVG = '<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>';
+const PLAY_SVG = '<path d="M8 5v14l11-7z"/>';
+
+function cacheEls() {
+  const ids = [
+    'seedText', 'btnModel', 'btnSettings', 'stageRoundTitle', 'stageRoundSub', 'topEraBadge', 'topSpeedBadge',
+    'space', 'viewportYear', 'viewportW', 'viewportDom', 'scaleLine', 'scaleText', 'pauseOverlay',
+    'dockMeta', 'eraTrackWrap', 'eraTrack', 'eraNone', 'windowMeta', 'btnPause', 'pauseIcon', 'pauseLabel', 'btnNext', 'btnNew',
+    'bestChip', 'stageIndex', 'stageName', 'stageEpithet', 'stageDesc', 'stageLadder', 'stableYears', 'stageGap',
+    'telYears', 'telYearsNote', 'telEra', 'telEraNote', 'telTemp', 'tempState', 'tempZone', 'tempMarker', 'tempNote',
+    'domRow', 'adverseRow', 'nearestRow', 'integratorBadge', 'energyValue', 'energyBar', 'energyNote',
+    'sysPeriod', 'sysDt', 'sysSub', 'sysEps', 'sysW', 'sysExt', 'sysPlanetPeriod', 'sysAttempts',
+    'historyCount', 'roundHistory', 'modalRoot', 'modalBackdrop', 'modalPanel', 'modalClose', 'modalBody', 'toast'
+  ];
+  for (const id of ids) els[id] = document.getElementById(id);
+  els.stageProgress = document.querySelector('.stage-progress');
+  app.canvasEl = els.space;
+}
+
+function showToast(msg, ms = 3400) {
+  if (!els.toast) return;
+  els.toast.textContent = msg;
+  els.toast.classList.add('show');
+  clearTimeout(app.toastTimer);
+  app.toastTimer = setTimeout(() => els.toast.classList.remove('show'), ms);
+}
+
+function syncControls() {
+  if (!els.btnNext || !app.game) return;
+  const g = app.game;
+  els.seedText.textContent = app.seed || '—';
+  els.btnNext.disabled = !(g.phase === 'roundOver' || g.phase === 'gameOver');
+  if (g.phase === 'running') els.btnNext.textContent = '推演中…';
+  else if (g.phase === 'paused') els.btnNext.textContent = '已暂停';
+  else if (g.phase === 'roundOver' && g.pendingGameEnd) els.btnNext.textContent = '查看本局结算';
+  else if (g.phase === 'roundOver') els.btnNext.textContent = '继续推演 · 下一轮 →';
+  else if (g.phase === 'gameOver') els.btnNext.textContent = '查看本局结算';
+  const canPause = g.phase === 'running' || g.phase === 'paused';
+  els.btnPause.disabled = !canPause;
+  els.pauseLabel.textContent = g.phase === 'paused' ? '继续' : '暂停';
+  els.pauseIcon.innerHTML = g.phase === 'paused' ? PLAY_SVG : PAUSE_SVG;
+  els.pauseOverlay.hidden = g.phase !== 'paused';
+  els.topSpeedBadge.textContent = app.speed + '×';
+  document.querySelectorAll('.speed-control button').forEach(b => {
+    b.classList.toggle('active', Number(b.dataset.speed) === app.speed);
+  });
+}
+
+function togglePause() {
+  if (!app.game) return;
+  if (app.game.phase === 'running') {
+    app.game.phase = 'paused'; app.lastTs = 0;
+  } else if (app.game.phase === 'paused') {
+    app.game.phase = 'running'; app.lastTs = 0;
+  } else return;
+  syncControls(); updateAllUI();
+}
+
+function openModal(type, html, options = {}) {
+  app.modal.type = type;
+  app.modal.dismissible = options.dismissible !== false;
+  els.modalBody.innerHTML = html;
+  els.modalPanel.className = 'modal-panel' +
+    (options.wide ? ' wide' : '') +
+    (options.gameModal ? ' game-modal' : '') +
+    (options.victory ? ' victory' : '');
+  els.modalPanel.scrollTop = 0;
+  els.modalRoot.hidden = false;
+  els.modalClose.style.display = app.modal.dismissible ? '' : 'none';
+  setTimeout(() => { try { els.modalPanel.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }, 30);
+}
+
+function closeModal() {
+  if (!els.modalRoot) return;
+  const shouldResume = !!app.modal.resumeAfterClose && app.game && app.game.phase === 'paused';
+  els.modalRoot.hidden = true;
+  els.modalBody.innerHTML = '';
+  els.modalClose.style.display = '';
+  app.modal.type = null; app.modal.dismissible = false; app.modal.resumeAfterClose = false;
+  if (shouldResume) { app.game.phase = 'running'; app.lastTs = 0; }
+  syncControls(); updateAllUI();
+}
+
+/* 阅读模型或调整参数时暂时冻结时间，关闭后若是自动暂停的则自动恢复 */
+function pauseForReadingModal() {
+  if (app.game && app.game.phase === 'running') {
+    app.game.phase = 'paused'; app.lastTs = 0;
+    app.modal.resumeAfterClose = true;
+  }
+  syncControls();
+}
+
+/* ---------- 阶段范围与说明弹窗 ---------- */
+function rangesFromThresholds(th) {
+  return [
+    `< ${fmtThreshold(th[0])} 年`,
+    `${fmtThreshold(th[0])} – ${fmtThreshold(th[1])} 年`,
+    `${fmtThreshold(th[1])} – ${fmtThreshold(th[2])} 年`,
+    `${fmtThreshold(th[2])} – ${fmtThreshold(th[3])} 年`,
+    `${fmtThreshold(th[3])} – ${fmtThreshold(th[4])} 年`,
+    `≥ ${fmtThreshold(th[4])} 年`
+  ];
+}
+function stageNameForRangeIndex(i) {
+  return [STAGE_DEFS[0].full, STAGE_DEFS[1].full, STAGE_DEFS[2].full, STAGE_DEFS[3].full, STAGE_DEFS[4].full, STAGE_DEFS[5].full][i];
+}
+
+function openModelModal() {
+  pauseForReadingModal();
+  const th = settings.thresholds;
+  const rangeRows = STAGE_DEFS.map((d, i) => `<tr><td>${escapeHtml(rangesFromThresholds(th)[i])}</td><td>${escapeHtml(stageNameForRangeIndex(i))}</td></tr>`).join('');
+  const html = `
+    <div class="modal-kicker">MODEL NOTES · 模型说明</div>
+    <h2 class="modal-title" id="modalTitle">三颗太阳之间，如何计算一个文明</h2>
+    <p class="modal-subtitle">这是一个确定性、可复现的二维受限四体模型。每一局的初始条件由种子决定；同样的种子会得到同样的恒星与行星演化。</p>
+    <div class="model-body">
+      <h3>1 · 运动与积分器</h3>
+      <p>三颗等质量恒星（M = 1，GM = 4π² AU³/年²）在自身引力下运动；行星是质量为 10⁻⁴ M 的试探粒子，只感受恒星引力，<strong>不反作用于恒星</strong>。行星与恒星使用同一个固定基准步长的<strong>同步 Velocity Verlet</strong>（四体一起 kick-drift-kick），而不是 RK4 或显式欧拉。</p>
+      <div class="formula">a_i = Σ_{j≠i} GM (r_j − r_i) / (|r_i − r_j|² + ε²)^{3/2}<br>基准步长 dt₀ = P₀ / 2000　　自适应速度 Verlet 子步：h = dt₀ / sub，sub ∈ {1,…,8}</div>
+      <p>P₀ 与 P* 是由瞬时间距（rh = 3 / Σ 1/r_ij）和总质量 3M 得到的特征轨道周期。ε = 0.02 × 初始三角形边长 L（Plummer 软化，恒星—恒星与恒星—行星加速度使用同一个 ε）。当行星进入 1×HZ 内缘后，子步平滑增大，到 2 R_s 时达到 8×；到达时若不满足成功条件，即判定坠星。侧栏持续显示恒星系统的 |ΔE/E₀|；超过 5% 只提示，不中断推演。</p>
+
+      <h3>2 · 初始条件：精确执行 2.5×HZ 内缘过滤</h3>
+      <p>三颗恒星从受扰等边三角形出发：L 在 3.6–5.0 AU 随机，顶点位置叠加 ≤ 0.15L 的随机位移，速度取圆轨道速度的 0.8–1.2 倍并加小幅切向扰动。随后依次拒绝：任意两星距离 < 0.8L；系统总能量 E₀ ≥ 0；行星到最近恒星距离 <strong>2.5×HZ 内缘（≈ 1.891 AU）</strong>；温度不在 250–320 K；200 步预演内到质心距离 > 5×d₀ 或坠入恒星。</p>
+      <div class="model-callout">这里有一个需要正面说明的几何事实：若行星与每颗恒星都至少相距 1.891 AU，它就不可能位于某一颗恒星的“单星宜居带”（单星宜居带外缘只有 1.239 AU）。若坚持 2.5×HZ 的安全下限，又要求生命区间内的表面温度，行星只能处在三颗恒星共同供暖的<strong>联合宜居带</strong>（通常在系统质心附近，接收的等效距离 d_eff 约 1.09–1.24 AU，初温约 250–266 K）。因此本作<strong>严格保留了 2.5×HZ 初筛</strong>，初始行星采用“联合宜居带”采样，而不是把它硬塞进单星宜居带。</div>
+      <p>联合宜居带采样在质心周围做带随机偏移的网格搜索，并对候选点施加很小的质心系初速度（确保它像系统中心的慢速行星，而不是被甩出去）；每个候选仍要通过 200 步预演。200 步内通过并不保证长期稳定——那正是三体混沌的残酷之处。</p>
+
+      <h3>3 · 表面平衡温度与纪元判定</h3>
+      <p>三颗恒星共用 T_eff = 5772 K、R_s = 0.00465047 AU（视觉上按 9800 / 5772 / 3500 K 的黑体色温着色，仅为观感，不改变辐射计算）。对三个距离取辐射通量等效距离：</p>
+      <div class="formula">T_eq = T_eff · √( R_s / (2 d_eff) )　，　d_eff = ( Σ 1/d_i² )^(-1/2)</div>
+      <p>每个基准步长记录一次样本。纪元判定使用<strong>独立于绝对年数的滑动窗口</strong>：</p>
+      <div class="formula">W = k_era × P*（当前三恒星特征周期，默认 0.5）<br>主导度 D(t) = |F_far1 + F_far2| / |F_near|　（当前窗口内取中位数）<br>窗口原始判定 = (中位 D &gt; 阈值 且 窗口中位温度 ∈ [250, 320] K)</div>
+      <p>窗口必须完整蓄满才给出第一次判定。原始判定与当前纪元不同后，还需要在相反状态再保持 ½W 才确认切换；这给纪元一个最小驻留时间，避免窗口边界抖动。确认时，切换年份回填到新状态首次在窗口中占多数的时刻，因此纪元段连续、不重叠，恒纪元累计只计入已确认的部分。窗口始终跟随<strong>当前</strong>恒星构型，而不是写死的年数。</p>
+
+      <h3>4 · 灭绝、毁灭与成功</h3>
+      <ul>
+        <li><strong>本轮灭绝：</strong>表面温度连续离开 250–320 K 超过灭绝确认窗口（默认 1 × 本轮行星母星二体轨道周期 P_planet），且期间从未回到生命区间。窗口长短取决于行星到母星的距离 r₀ 与恒星质量，不写死。</li>
+        <li><strong>行星坠星：</strong>与任一恒星距离 &lt; 2 R_s ≈ 0.0093 AU，本局立即结束。</li>
+        <li><strong>恒星相撞：</strong>任意两颗恒星距离 &lt; 4 R_s ≈ 0.0186 AU（引力场剧变），本局立即结束。</li>
+        <li><strong>行星弹射：</strong>到恒星质心的距离 &gt; 2.5 r_h0、温度低于 250 K，且相对最近恒星的二体能量 &gt; 0 或距离 &gt; 8 r_h0；若温度尚未跌破 250 K，则继续等到“永久失温”条件成立，或由本轮灭绝先结束。</li>
+        <li><strong>存活成功：</strong>本轮累计恒纪元年 ≥ 最后一个阶段门槛（默认 200,000 年）时，本局立刻以“星际文明”结束。</li>
+        <li><strong>轮与局：</strong>灭绝后，用<em>当前</em>恒星构型作为新起点；行星在离旧行星最近的那颗恒星的宜居带重新随机播下（目标初温 265–305 K，并沿用 1.06×HZ 内缘的生命安全下限与 200 步预演）。行星星被毁或成功则本局结束；开启下一局才完全重随机三颗恒星。</li>
+        <li><strong>推演保护：</strong>单轮超过 max(500,000 年, 2 × 星际门槛) 时以“保护上限”结束，避免极端参数下无限空转。</li>
+      </ul>
+
+      <h3>5 · 文明阶段（按本轮累计恒纪元年）</h3>
+      <table class="model-table">
+        <thead><tr><th>累计恒纪元年（当前参数）</th><th>文明阶段</th></tr></thead>
+        <tbody>${rangeRows}</tbody>
+      </table>
+      <p>阶段只由<strong>本轮</strong>的累计恒纪元年决定；乱纪元年数不会推进技术。因此一场持续极长但几乎全是乱纪元的轮回，在结算时仍可能只是“原始部落”。“本轮阶段”在每轮结束时定格，参数改变后会按新门槛重新评估历史轮次。</p>
+
+      <h3>6 · 读图与局限</h3>
+      <p>画布以恒星质心为镜头中心；行星拖尾展示本轮轨迹。右侧色带是 150–450 K 的温度标尺，标记位置按线性比例显示；温度越过 250–320 K 的边界时，标记与状态会立即变色。宇宙背景星点与三颗恒星的视觉光晕都是装饰，只有引擎中的数值参与判定。</p>
+      <p>模型是二维牛顿引力、瞬时平衡温度、无大气反馈、无相对论、无有限光速；它不预测真实三体运动，只把“乱纪元/恒纪元 + 文明积累”变成一个可被反复试验的玩具。默认参数下，恒纪元非常稀有，多数文明停在石器时代；若想观察完整的阶段阶梯，可在“参数”里降低星际门槛或调高主导度阈值后重开一局。</p>
+    </div>
+    <div class="modal-actions" style="margin-top:20px">
+      <button class="btn btn-ghost btn-sm" type="button" data-action="open-settings">调整参数</button>
+      <button class="btn btn-primary btn-sm" type="button" data-action="close-modal">知道了</button>
+    </div>`;
+  openModal('model', html, { dismissible: true, wide: true });
+}
+
+/* ---------- 参数弹窗 ---------- */
+function settingsFormHtml() {
+  const s = settings, th = s.thresholds;
+  const thLabels = [
+    ['农业文明', '原始部落 → 农业文明'],
+    ['古典帝国', '农业文明 → 古典帝国 / 青铜–铁器'],
+    ['工业文明', '古典帝国 → 工业文明'],
+    ['信息 / 早期宇航', '工业文明 → 信息 / 早期宇航'],
+    ['星际文明 · 存活成功', '达到后本局立刻以“存活成功”结束']
+  ];
+  const thRows = thLabels.map(([name, hint], i) => `
+    <div class="threshold-row">
+      <label for="setTh${i}">${name}<small>${hint}</small></label>
+      <input id="setTh${i}" type="number" min="1" step="100" inputmode="decimal" value="${th[i]}">
+    </div>`).join('');
+  return `
+    <div class="modal-kicker">PARAMETERS · 可调参数</div>
+    <h2 class="modal-title" id="modalTitle">重新校准三颗太阳</h2>
+    <p class="settings-intro">这里的修改只影响<strong>纪元判定</strong>与<strong>文明阶段</strong>，不改变已经发生的恒星运动与温度历史。纪元窗、确认驻留、灭绝窗始终用当前恒星系统的动力学时标（P*、行星轨道周期）表达。</p>
+    <div class="form-group">
+      <h3 class="form-group-title">纪元判据</h3>
+      <div class="field-row">
+        <label for="setDom"><span>引力主导度阈值</span><small>窗口内中位主导度 D 必须大于该值才可能是恒纪元</small></label>
+        <div class="range-wrap"><input id="setDom" type="range" min="0.05" max="1" step="0.01" value="${s.dominanceThreshold}"><output id="outDom" for="setDom">${fmtNum(s.dominanceThreshold, 2)}</output></div>
+      </div>
+      <div class="field-row">
+        <label for="setEraW"><span>纪元滑动窗口 W</span><small>以当前恒星特征周期 P* 为单位；确认切换还需再保持 ½W</small></label>
+        <div class="range-wrap"><input id="setEraW" type="range" min="0.25" max="1" step="0.05" value="${s.eraWindowFactor}"><output id="outEraW" for="setEraW">${fmtNum(s.eraWindowFactor, 2)} P*</output></div>
+      </div>
+      <div class="field-row">
+        <label for="setExtW"><span>灭绝确认窗口</span><small>以本轮行星绕母星的二体轨道周期 P_planet 为单位</small></label>
+        <div class="range-wrap"><input id="setExtW" type="range" min="0.25" max="2" step="0.05" value="${s.extinctFactor}"><output id="outExtW" for="setExtW">${fmtNum(s.extinctFactor, 2)} P<sub>pl</sub></output></div>
+      </div>
+    </div>
+    <div class="form-group">
+      <h3 class="form-group-title">文明阶段门槛 · 单位：累计恒纪元年</h3>
+      ${thRows}
+    </div>
+    <div class="form-error" id="settingsError" role="alert"></div>
+    <div class="settings-note" id="settingsPreview"></div>
+    <div class="settings-actions">
+      <button class="btn btn-ghost btn-sm" type="button" data-action="reset-settings">恢复默认</button>
+      <div style="display:flex;gap:9px;flex-wrap:wrap;justify-content:flex-end">
+        <button class="btn btn-ghost btn-sm" type="button" data-action="close-modal">取消</button>
+        <button class="btn btn-primary btn-sm" type="button" data-action="apply-settings">应用参数</button>
+      </div>
+    </div>`;
+}
+
+function fillSettingsForm(src) {
+  const s = src, th = s.thresholds;
+  const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+  setVal('setDom', s.dominanceThreshold); setVal('setEraW', s.eraWindowFactor); setVal('setExtW', s.extinctFactor);
+  for (let i = 0; i < 5; i++) setVal('setTh' + i, th[i]);
+  document.querySelectorAll('#modalBody input').forEach(el => el.classList.remove('invalid'));
+  const err = document.getElementById('settingsError'); if (err) err.textContent = '';
+  updateSettingsPreview();
+}
+
+function updateSettingsPreview() {
+  const domEl = document.getElementById('setDom'); if (!domEl) return;
+  const dom = Number(domEl.value), eraW = Number(document.getElementById('setEraW').value), extW = Number(document.getElementById('setExtW').value);
+  const oDom = document.getElementById('outDom'), oEra = document.getElementById('outEraW'), oExt = document.getElementById('outExtW');
+  if (oDom) oDom.textContent = fmtNum(dom, 2);
+  if (oEra) oEra.textContent = fmtNum(eraW, 2) + ' P*';
+  if (oExt) oExt.textContent = fmtNum(extW, 2) + ' Ppl';
+  const th = [];
+  for (let i = 0; i < 5; i++) { const el = document.getElementById('setTh' + i); th.push(Number(el ? el.value : NaN)); }
+  const prev = document.getElementById('settingsPreview');
+  if (!prev) return;
+  const valid = th.every(v => Number.isFinite(v) && v > 0) && th.every((v, i) => i === 0 || v > th[i - 1]);
+  if (!valid) {
+    prev.innerHTML = '阶段门槛必须全部大于 0 且<strong>严格递增</strong>。修正后才能应用。';
+    return;
+  }
+  const ranges = rangesFromThresholds(th);
+  prev.innerHTML = '<strong style="color:#e9d6b8;font-weight:500">阶段预览：</strong>' +
+    STAGE_DEFS.map((d, i) => `${escapeHtml(d.name)} <span style="font-family:var(--mono);color:#e0c59b">${escapeHtml(ranges[i])}</span>`).join('　·　') +
+    '<br>达到最后一个门槛时，本局立刻以“存活成功”结束。';
+}
+
+function readSettingsForm(showErrors) {
+  const dom = Number(document.getElementById('setDom').value);
+  const eraW = Number(document.getElementById('setEraW').value);
+  const extW = Number(document.getElementById('setExtW').value);
+  const th = [], inputs = [];
+  for (let i = 0; i < 5; i++) { const el = document.getElementById('setTh' + i); inputs.push(el); th.push(Number(el.value)); }
+  const errs = [];
+  inputs.forEach(el => el.classList.remove('invalid'));
+  let badIndex = -1;
+  th.forEach((v, i) => {
+    if (!Number.isFinite(v) || v <= 0) { if (badIndex < 0) badIndex = i; errs.push(`第 ${i + 1} 个门槛必须是大于 0 的有限数字。`); }
+  });
+  if (!errs.length) {
+    for (let i = 1; i < 5; i++) if (th[i] <= th[i - 1]) { if (badIndex < 0) badIndex = i; errs.push('五个文明阶段门槛必须严格递增（后一个大于前一个）。'); break; }
+  }
+  if (!Number.isFinite(dom) || dom < 0.05 || dom > 1) errs.push('引力主导度阈值必须在 0.05 到 1.00 之间。');
+  if (!Number.isFinite(eraW) || eraW < 0.25 || eraW > 1) errs.push('纪元滑动窗口必须在 0.25 到 1.00 个 P* 之间。');
+  if (!Number.isFinite(extW) || extW < 0.25 || extW > 2) errs.push('灭绝确认窗口必须在 0.25 到 2.00 个行星周期之间。');
+  if (th[4] > 1e9) errs.push('星际文明门槛不能超过 1,000,000,000 年。');
+  const errEl = document.getElementById('settingsError');
+  if (errs.length) {
+    if (errEl) errEl.textContent = errs[0];
+    if (badIndex >= 0) inputs[badIndex].classList.add('invalid');
+    return null;
+  }
+  if (errEl) errEl.textContent = '';
+  return { dominanceThreshold: dom, eraWindowFactor: eraW, extinctFactor: extW, thresholds: th };
+}
+
+function openSettingsModal() {
+  pauseForReadingModal();
+  openModal('settings', settingsFormHtml(), { dismissible: true, wide: true });
+  updateSettingsPreview();
+}
+
+function applySettingsFromForm() {
+  const next = readSettingsForm(true);
+  if (!next) return;
+  const resume = !!app.modal.resumeAfterClose;
+  app.modal.resumeAfterClose = false;
+  closeModal();
+  if (resume && app.game && app.game.phase === 'paused') { app.game.phase = 'running'; app.lastTs = 0; }
+  settings = next;
+  recomputeStages();
+  if (app.round && !app.round.ended) {
+    app.round.pending = null;
+    app.round.extWindow = settings.extinctFactor * app.round.roundPeriod;
+    classifyEra(app.round.years);
+    const live = liveStableYears(app.round, app.round.years);
+    if (live >= settings.thresholds[4] - 1e-12) {
+      app.modal.resumeAfterClose = false;
+      endRound('victory', { threshold: settings.thresholds[4], stableYears: live });
+    }
+  }
+  syncControls(); updateAllUI();
+  if (app.game && app.game.phase !== 'gameOver') showToast('参数已应用 · 当前窗口与文明阶段已重新判定');
+}
+
+/* ---------- 文案 / 回合记录辅助 ---------- */
+function setText(el, text) { if (el && el.textContent !== text) el.textContent = text; }
+function setClass(el, cls) { if (el && el.className !== cls) el.className = cls; }
+
+function reasonShort(round) {
+  const d = round.endDetail || {};
+  switch (round.endReason) {
+    case 'extinction': return d.kind === 'hot' ? '热浪灭绝' : d.kind === 'cold' ? '寒潮灭绝' : '文明灭绝';
+    case 'planetStar': return '坠入恒星';
+    case 'starcoll': return '恒星相撞';
+    case 'ejected': return '弹射失温';
+    case 'victory': return '存活成功';
+    case 'limit': return '保护上限';
+    case 'noPlacement': return '无处播种';
+    default: return '本轮结束';
+  }
+}
+function reasonTone(round) {
+  if (round.endReason === 'victory') return 'good';
+  if (round.endReason === 'limit') return '';
+  return 'bad';
+}
+function parentName(i) { return i === 0 || i === 1 || i === 2 ? STAR_NAMES[i] : '母星'; }
+function segInfo(seg) {
+  return {
+    era: seg.era,
+    cls: seg.era === true ? 'stable' : seg.era === false ? 'chaotic' : 'calibrating',
+    name: seg.era === true ? '恒纪元' : seg.era === false ? '乱纪元' : '校准中',
+    short: seg.era === true ? '恒' : seg.era === false ? '乱' : '校'
+  };
+}
+function switchCountOf(round) {
+  let count = 0, prev = null;
+  for (const s of round.segments) {
+    if (s.era === null) continue;
+    if (prev !== null && s.era !== prev) count++;
+    prev = s.era;
+  }
+  return count;
+}
+function stageThresholdLine(idx) {
+  if (idx <= 0) return `累计恒纪元不足 ${fmtThreshold(settings.thresholds[0])} 年`;
+  if (idx >= 5) return `累计恒纪元达到 ${fmtThreshold(settings.thresholds[4])} 年门槛`;
+  return `累计恒纪元达到 ${fmtThreshold(settings.thresholds[idx - 1])} 年门槛`;
+}
+
+/* ---------- 实时遥测与阶段 ---------- */
+function updateLiveUI() {
+  const round = app.round, g = app.game;
+  if (!round || !g || !els.telYears) return;
+  const t = round.years, live = round.ended ? round.stableYears : liveStableYears(round, t);
+  const ch = characteristic(app.stars);
+  const W = settings.eraWindowFactor * ch.P;
+  const st = stageFor(live, settings.thresholds);
+
+  /* header + viewport HUD */
+  setText(els.stageRoundTitle, `第 ${g.roundNo} 轮`);
+  setText(els.stageRoundSub, `本局第 ${g.roundNo} 轮 · 本轮母星 ${parentName(round.parentStar)}`);
+  setText(els.viewportYear, fmtYear(t));
+  setText(els.viewportW, `${fmtNum(W, 2)} 年`);
+  setText(els.viewportDom, round.domMed == null ? '—' : fmtNum(round.domMed, 2));
+  setText(els.dockMeta, `恒星特征周期 P* = ${fmtNum(ch.P, 2)} 年 · W = ${fmtNum(settings.eraWindowFactor, 2)} P*`);
+
+  /* era badge + tile */
+  const pending = round.pending;
+  let eraText, eraCls, eraTile, eraNote, badgeText;
+  if (round.era === null) {
+    eraCls = 'era-badge calibrating'; badgeText = '校准纪元窗口…';
+    eraTile = '校准中';
+    eraNote = `窗口已蓄 ${fmtNum(Math.min(t, W), 2)} / ${fmtNum(W, 2)} 年`;
+  } else {
+    eraCls = 'era-badge ' + (round.era ? 'stable' : 'chaotic');
+    badgeText = round.era ? '恒纪元' : '乱纪元';
+    eraTile = round.era ? '恒纪元' : '乱纪元';
+    eraNote = `${round.era ? '恒' : '乱'}纪元段已持续 ${fmtNum(Math.max(0, t - round.segStart), 2)} 年`;
+    if (pending) {
+      const hold = pending.hold || 0.5 * W;
+      const held = Math.max(0, t - pending.since);
+      badgeText = `${round.era ? '恒纪元' : '乱纪元'} · 观察中`;
+      eraNote = `${pending.era ? '恒纪元' : '乱纪元'}切换确认 ${fmtNum(Math.min(held, hold), 2)} / ${fmtNum(hold, 2)} 年`;
+    }
+  }
+  setClass(els.topEraBadge, eraCls);
+  const badgeSpan = els.topEraBadge && els.topEraBadge.querySelector('span');
+  if (badgeSpan) setText(badgeSpan, badgeText);
+  setText(els.telEra, eraTile);
+  setText(els.telEraNote, eraNote);
+  if (els.telEraNote) els.telEraNote.title = eraNote;
+  setText(els.telYears, fmtYear(t));
+  setText(els.telYearsNote, `行星二体周期 Ppl ${fmtNum(round.roundPeriod, 2)} 年`);
+
+  /* temperature */
+  const T = round.lastTemp;
+  const tempCls = T < T_LOW ? 'cold' : T > T_HIGH ? 'hot' : 'alive';
+  const tempLabel = tempCls === 'cold' ? '严寒 · 无生命' : tempCls === 'hot' ? '酷热 · 无生命' : '宜居 · 生命存活';
+  setText(els.telTemp, fmtNum(T, 1));
+  setClass(els.tempState, `temp-state ${tempCls}`);
+  els.tempState.innerHTML = `<i></i>${tempLabel}`;
+  const markerPct = clamp((T - 150) / 300, 0, 1) * 100;
+  els.tempMarker.style.left = markerPct.toFixed(2) + '%';
+  els.tempZone.style.left = ((T_LOW - 150) / 300 * 100).toFixed(2) + '%';
+  els.tempZone.style.width = ((T_HIGH - T_LOW) / 300 * 100).toFixed(2) + '%';
+  setText(els.tempNote, tempCls === 'alive'
+    ? `三颗恒星联合供暖，当前温度在 250 – 320 K 生命区间内。`
+    : `${tempCls === 'hot' ? '温度高于 320 K' : '温度低于 250 K'}，该时刻无生命可存活；正在累计离开生命区间的时长。`);
+
+  /* footer rows */
+  const dom = round.domMed;
+  setText(els.domRow, `${dom == null ? '—' : fmtNum(dom, 2)} / ${fmtNum(settings.dominanceThreshold, 2)}`);
+  els.domRow.classList.toggle('warn', dom != null && dom > settings.dominanceThreshold);
+  const adverseElapsed = round.adverseSince === null ? 0 : Math.min(round.adverseEnded != null ? round.adverseEnded : t - round.adverseSince, round.extWindow);
+  setText(els.adverseRow, `${fmtNum(adverseElapsed, 2)} / ${fmtNum(round.extWindow, 2)} 年`);
+  els.adverseRow.classList.toggle('warn', adverseElapsed >= 0.7 * round.extWindow && round.adverseSince !== null);
+  setText(els.nearestRow, `恒星 ${STAR_LETTERS[round.lastNearestStar] || '—'} · ${fmtNum(round.lastNearestDist, 3)} AU`);
+  els.nearestRow.classList.toggle('warn', round.lastNearestDist < 2.2 * RSTAR);
+
+  /* system diagnostics */
+  const nowE = systemEnergy(app.stars, app.eps);
+  const dE = Math.abs((nowE - app.E0) / app.E0);
+  const dEPct = dE * 100;
+  const warnEnergy = dE > 0.05;
+  setText(els.energyValue, `${dEPct >= 1 ? dEPct.toFixed(2) : dEPct.toFixed(3)}%`);
+  els.energyValue.classList.toggle('warn', warnEnergy);
+  els.energyValue.title = `当前恒星系统能量 E = ${fmtNum(nowE, 4)} · 初始 E₀ = ${fmtNum(app.E0, 4)} · |ΔE/E₀| = ${dEPct.toFixed(3)}%`;
+  els.energyBar.style.width = clamp(dEPct / 5 * 100, 0, 100).toFixed(1) + '%';
+  els.energyBar.classList.toggle('warn', warnEnergy);
+  setText(els.energyNote, warnEnergy
+    ? '警告：能量误差已超过 5%，辛积分出现明显数值漂移；推演继续，不因此中断。'
+    : '辛积分：能量误差有界振荡，监测正常；超过 5% 只提示，不中断。');
+  els.energyNote.classList.toggle('warn', warnEnergy);
+  setText(els.sysPeriod, `${fmtNum(ch.P, 3)} 年`);
+  setText(els.sysDt, `${fmtNum(app.dt0, 5)} 年`);
+  setText(els.sysSub, `${round.lastSubsteps}×${round.lastSubsteps > 1 ? ' 自适应' : ''}`);
+  setText(els.sysEps, `${fmtNum(app.eps, 4)} AU`);
+  setText(els.sysW, `${fmtNum(W, 3)} 年`);
+  setText(els.sysExt, `${fmtNum(round.extWindow, 3)} 年`);
+  setText(els.sysPlanetPeriod, `${fmtNum(round.roundPeriod, 3)} 年`);
+  setText(els.sysAttempts, `${g.initialAttempts || '—'} 次`);
+  if (els.sysAttempts) {
+    const stt = g.attemptStats || {};
+    els.sysAttempts.title = `初始条件采样：星对下限淘汰 ${stt.starPair || 0} · 能量淘汰 ${stt.energy || 0} · 联合宜居带/预演未过 ${stt.zone || 0} · 总采样 ${stt.attempts || 0}`;
+  }
+
+  /* civilization card */
+  const idx = st.index;
+  els.stageIndex.innerHTML = `${String(idx + 1).padStart(2, '0')}<span>/06</span>`;
+  setText(els.stageName, st.full);
+  setText(els.stageEpithet, idx === 5 ? '存活成功 · 跨越星海' : `${st.epithet} · 按本轮累计恒纪元年评定`);
+  setText(els.stageDesc, st.desc);
+  setText(els.stableYears, fmtYear(live));
+  if (idx < 5) {
+    const gap = Math.max(0, settings.thresholds[idx] - live);
+    els.stageGap.innerHTML = `距「${escapeHtml(STAGE_DEFS[idx + 1].name)}」还差 <b>${fmtYear(gap)}</b> 年`;
+  } else {
+    els.stageGap.innerHTML = `已跨过 <b>${fmtThreshold(settings.thresholds[4])}</b> 年门槛`;
+  }
+  if (els.stageProgress) {
+    Array.prototype.forEach.call(els.stageProgress.children, (bar, i) => {
+      bar.className = i < idx ? 'done' : i === idx ? 'active' : '';
+    });
+  }
+  setText(els.bestChip, g.best ? `本局最佳 · 第 ${g.best.roundNo} 轮 · ${g.best.stageName}` : '本局最佳 —');
+
+  const ladderKey = settings.thresholds.join(',') + '|' + idx;
+  if (ladderKey !== _lastLadderKey) {
+    _lastLadderKey = ladderKey;
+    els.stageLadder.innerHTML = STAGE_DEFS.map((d, i) => {
+      const cls = i < idx ? 'passed' : i === idx ? 'active' : '';
+      const range = i === 0
+        ? `< ${fmtThreshold(settings.thresholds[0])} 年`
+        : i === 5
+          ? `≥ ${fmtThreshold(settings.thresholds[4])} 年`
+          : `${fmtThreshold(settings.thresholds[i - 1])} – ${fmtThreshold(settings.thresholds[i])} 年`;
+      return `<li class="${cls}" title="${escapeHtml(d.full)}"><span class="step-dot"></span><span class="step-name">${escapeHtml(d.name)}</span><span class="step-range">${escapeHtml(range)}</span></li>`;
+    }).join('');
+  }
+
+  /* era dock */
+  renderEraDock(round, ch, W);
+}
+
+function renderEraDock(round, ch, W) {
+  if (!round || !els.eraTrack) return;
+  const wrapW = Math.max(els.eraTrackWrap.clientWidth || 640, 320);
+  const segs = round.segments;
+  const total = Math.max(round.years, 1e-9);
+  const sig = [round.no, round.ended ? 1 : 0, round.era === null ? '-' : round.era ? 1 : 0,
+    segs.map(s => `${s.era === null ? '-' : s.era ? 1 : 0}:${s.start.toFixed(5)}:${s.end == null ? 'o' : s.end.toFixed(5)}`).join(','),
+    wrapW].join('|');
+  setText(els.windowMeta, `W ${fmtNum(W, 2)} 年 · D中位 ${round.domMed == null ? '—' : fmtNum(round.domMed, 2)} · T中位 ${round.tempMed == null ? '—' : fmtNum(round.tempMed, 1) + ' K'}`);
+  if (sig === _lastEraSig) return;
+  _lastEraSig = sig;
+
+  if (!segs.length) {
+    els.eraNone.hidden = false;
+    els.eraTrack.innerHTML = '';
+    return;
+  }
+  els.eraNone.hidden = true;
+  let parts;
+  if (round.era === null && segs.length === 1 && segs[0].era === null && segs[0].end == null) {
+    parts = [{ cls: 'calibrating', label: '校准纪元窗口…', title: '等待第一个完整观测窗口蓄满', width: wrapW }];
+  } else {
+    const rawWidths = segs.map(s => {
+      const dur = Math.max(0, ((s.end == null ? round.years : s.end) - s.start));
+      return Math.max(64, wrapW * dur / total);
+    });
+    const sum = rawWidths.reduce((a, b) => a + b, 0);
+    const scale = sum < wrapW ? wrapW / sum : 1;
+    parts = segs.map((s, i) => {
+      const end = s.end == null ? round.years : s.end;
+      const dur = Math.max(0, end - s.start);
+      const info = segInfo(s);
+      const open = s.end == null;
+      const yTitle = `第 ${fmtNum(s.start, 2)} – ${open ? fmtNum(round.years, 2) + '（进行中）' : fmtNum(end, 2)} 年 · ${info.name} ${fmtNum(dur, 2)} 年`;
+      return {
+        cls: info.cls,
+        label: `${info.short} ${fmtNum(dur, 2)} 年`,
+        title: yTitle,
+        width: rawWidths[i] * scale,
+        open
+      };
+    });
+  }
+  els.eraTrack.style.width = parts.reduce((a, p) => a + p.width, 0).toFixed(1) + 'px';
+  els.eraTrack.innerHTML = parts.map(p =>
+    `<div class="era-seg ${p.cls}" title="${escapeHtml(p.title)}"><span class="seg-mark"></span><span>${escapeHtml(p.label)}</span>${p.open ? '<i class="seg-open"></i>' : ''}</div>`
+  ).join('');
+  els.eraTrackWrap.scrollLeft = els.eraTrackWrap.scrollWidth;
+}
+
+function updateHistory() {
+  const g = app.game;
+  if (!g || !els.roundHistory) return;
+  const rounds = g.rounds;
+  const key = rounds.map(r => `${r.no}:${r.years.toFixed(4)}:${r.stableYears.toFixed(4)}:${r.stageIndexAtEnd}:${r.endReason}`).join('|');
+  if (key === _lastHistoryKey) return;
+  _lastHistoryKey = key;
+  setText(els.historyCount, rounds.length ? `已记录 ${rounds.length} 轮` : '尚无记录');
+  if (!rounds.length) {
+    els.roundHistory.innerHTML = '<div class="empty-history">尚无已终结的轮次。<br>第一簇火种正在恒纪元降临前等待。</div>';
+    return;
+  }
+  const bestNo = g.best ? g.best.roundNo : -1;
+  els.roundHistory.innerHTML = rounds.slice().reverse().map(r => {
+    const st = STAGE_DEFS[r.stageIndexAtEnd] || STAGE_DEFS[0];
+    const best = r.no === bestNo;
+    const pn = r.endReason === 'victory' ? '存活成功' : `${fmtYear(r.years)} 年`;
+    return `<div class="history-row${best ? ' best' : ''}" title="${escapeHtml(`第 ${r.no} 轮 · 恒星 ${STAR_LETTERS[r.parentStar] || '—'} 系外行星 · 恒 ${fmtNum(r.stableYears, 2)} 年 · 乱 ${fmtNum(Math.max(0, r.years - r.stableYears), 2)} 年`)}">
+      <div class="history-left">
+        <div class="history-no">${String(r.no).padStart(2, '0')}</div>
+        <div class="history-info">
+          <strong>${best ? '最佳 · ' : ''}${escapeHtml(st.full)}</strong>
+          <small>第 ${r.no} 轮 · ${pn} · 恒 ${fmtYear(r.stableYears)} 年</small>
+        </div>
+      </div>
+      <div class="history-tags">
+        <span class="history-tag stage">${escapeHtml(st.name)}</span>
+        <span class="history-tag reason ${reasonTone(r)}">${escapeHtml(reasonShort(r))}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function updateAllUI() {
+  if (!app.round || !app.game) return;
+  updateLiveUI();
+  updateHistory();
+  syncControls();
+}
+
+/* ---------- 结算弹窗 ---------- */
+function eraChipsHtml(round) {
+  const segs = round.segments;
+  if (!segs.length) return '<span class="seq-chip calibrating"><i></i>尚未完成任何观测窗口</span>';
+  return segs.map((s, i) => {
+    const end = s.end == null ? round.years : s.end;
+    const dur = Math.max(0, end - s.start);
+    const info = segInfo(s);
+    const label = s.era === null ? `校准 ${fmtNum(dur, 2)} 年` : `${info.short} ${fmtNum(dur, 2)} 年`;
+    const title = `第 ${fmtNum(s.start, 2)} – ${fmtNum(end, 2)} 年 · ${info.name}`;
+    const chip = `<span class="seq-chip ${info.cls}" title="${escapeHtml(title)}"><i></i>${escapeHtml(label)}</span>`;
+    return i < segs.length - 1 ? chip + '<span class="seq-arrow">→</span>' : chip;
+  }).join('');
+}
+
+function roundEndDetailNote(round) {
+  const d = round.endDetail || {};
+  switch (round.endReason) {
+    case 'extinction':
+      return d.kind === 'hot'
+        ? `温度连续 ${fmtNum(d.duration, 2)} 年高于 320 K，超过本轮灭绝确认窗口（${fmtNum(d.threshold, 2)} 年），期间未能回到生命区间。`
+        : `温度连续 ${fmtNum(d.duration, 2)} 年低于 250 K，超过本轮灭绝确认窗口（${fmtNum(d.threshold, 2)} 年），期间未能回到生命区间。`;
+    case 'planetStar':
+      return `行星与恒星 ${STAR_LETTERS[d.star] || '—'} 的距离降至 ${fmtNum(d.dist, 5)} AU，小于 2 R_s；行星坠入恒星，本局结束。`;
+    case 'starcoll':
+      return `恒星 ${STAR_LETTERS[d.pair ? d.pair[0] : 0] || '—'} 与恒星 ${STAR_LETTERS[d.pair ? d.pair[1] : 1] || '—'} 的距离降至 ${fmtNum(d.dist, 5)} AU，小于 4 R_s；引力场剧变，行星被毁灭。`;
+    case 'ejected':
+      return `行星被弹射到离质心 ${fmtNum(d.rcom, 2)} AU 处，表面温度降至 ${fmtNum(d.temp, 1)} K；且它相对最近恒星的二体能量为正，已永久失温。`;
+    case 'victory':
+      return `本轮累计恒纪元年达到 ${fmtNum(d.stableYears, 2)} 年，跨过存活成功门槛 ${fmtNum(d.threshold, 2)} 年。本局就此定格为胜利。`;
+    case 'limit':
+      return `本轮达到 ${fmtNum(d.limit, 0)} 年推演保护上限，仍未灭绝、也未达到存活成功门槛；为避免无限空转而结束本局。`;
+    case 'noPlacement':
+      return '当前恒星构型下，未找到能同时满足宜居温度与 200 步安全预演的新生行星位置；本局结束。';
+    default:
+      return '本轮推演结束。';
+  }
+}
+
+function showRoundModal() {
+  const round = app.round, g = app.game;
+  if (!round || !g) return;
+  const st = STAGE_DEFS[round.stageIndexAtEnd] || STAGE_DEFS[0];
+  const reason = round.endReason;
+  const isExtinction = reason === 'extinction';
+  const d = round.endDetail || {};
+  let kicker = `ROUND ${String(round.no).padStart(2, '0')} · 本轮结束`;
+  let kickerCls = '';
+  let title = '一轮结束';
+  if (isExtinction) {
+    kickerCls = 'red'; kicker = `ROUND ${String(round.no).padStart(2, '0')} · 文明灭绝`;
+    title = d.kind === 'hot' ? '这一轮，毁于酷热' : d.kind === 'cold' ? '这一轮，毁于严寒' : '这一轮，文明灭绝';
+  } else if (reason === 'planetStar') {
+    kickerCls = 'red'; kicker = `ROUND ${String(round.no).padStart(2, '0')} · 行星毁灭`;
+    title = '行星坠入了恒星';
+  } else if (reason === 'starcoll') {
+    kickerCls = 'red'; kicker = `ROUND ${String(round.no).padStart(2, '0')} · 恒星相撞`;
+    title = '两颗太阳撞在了一起';
+  } else if (reason === 'ejected') {
+    kickerCls = 'red'; kicker = `ROUND ${String(round.no).padStart(2, '0')} · 行星弹射`;
+    title = '火种被甩进了寒夜';
+  } else if (reason === 'limit') {
+    title = '推演停在了保护上限';
+  } else if (reason === 'victory') {
+    kickerCls = 'teal'; title = '文明跨过了星际门槛';
+  }
+  const chaotic = Math.max(0, round.years - round.stableYears);
+  const html = `
+    <div class="modal-kicker ${kickerCls}">${kicker}</div>
+    <h2 class="modal-title" id="modalTitle">${title}</h2>
+    <p class="modal-subtitle">第 ${round.no} 轮在第 ${fmtNum(round.years, 2)} 年结束。以本轮累计恒纪元年评估，这个文明停在了「${escapeHtml(st.full)}」。</p>
+    <div class="modal-stats">
+      <div class="modal-stat"><span>本轮总年数</span><strong>${fmtNum(round.years, 2)}<small>年</small></strong></div>
+      <div class="modal-stat highlight"><span>累计恒纪元</span><strong>${fmtNum(round.stableYears, 2)}<small>年</small></strong></div>
+      <div class="modal-stat"><span>累计乱纪元</span><strong>${fmtNum(chaotic, 2)}<small>年</small></strong></div>
+      <div class="modal-stat"><span>纪元切换</span><strong>${switchCountOf(round)}<small>次</small></strong></div>
+    </div>
+    <p class="modal-section-label">纪元交替 · ERA SEQUENCE</p>
+    <div class="era-sequence">${eraChipsHtml(round)}</div>
+    <div class="modal-best">
+      <div class="medal">文</div>
+      <div class="best-copy">
+        <span>本轮文明阶段 · 按本轮累计恒纪元年</span>
+        <strong>${escapeHtml(st.full)}</strong>
+        <small>累计恒纪元 ${fmtNum(round.stableYears, 2)} 年 · ${stageThresholdLine(st.index)}</small>
+      </div>
+    </div>
+    <p class="modal-note">${roundEndDetailNote(round)}${round.prefilterSkipped ? '（本轮播种在 6 次安全预演未通过后采用了放宽回退；初温仍在生命区间内。）' : ''}</p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost btn-sm" type="button" data-action="new-game">开启下一局 · 重随机</button>
+      <button class="btn btn-primary" type="button" data-action="next-after-round">${g.pendingGameEnd ? '下一步 · 查看本局结算 →' : '继续推演 · 下一轮 →'}</button>
+    </div>`;
+  openModal('round', html, { dismissible: true, gameModal: false });
+}
+
+function showGameEndModal() {
+  const g = app.game;
+  if (!g) return;
+  const best = g.best;
+  const victory = !!g.victory;
+  const rounds = g.rounds;
+  const last = rounds.length ? rounds[rounds.length - 1] : null;
+  let kicker = 'GAME OVER · 本局终结', title = '三颗太阳之间，没有永恒的家园';
+  if (victory) {
+    kicker = 'SURVIVAL · 存活成功';
+    title = '文明跨过了星际的门槛';
+  } else if (g.endReason === 'planetStar') {
+    title = '行星坠入了恒星';
+  } else if (g.endReason === 'starcoll') {
+    title = '两颗太阳撞在了一起';
+  } else if (g.endReason === 'ejected') {
+    title = '行星被甩进了寒夜';
+  } else if (g.endReason === 'limit') {
+    kicker = 'SIMULATION LIMIT · 保护上限';
+    title = '推演停在了保护上限';
+  } else if (g.endReason === 'noPlacement') {
+    title = '宜居带拒绝了新的火种';
+  }
+  const total = Math.max(g.completedYears, 0);
+  const allStable = rounds.reduce((a, r) => a + r.stableYears, 0);
+  const bestShare = total > 1e-9 && best ? (best.stableYears / total * 100) : 0;
+  const reasonsText = victory
+    ? `第 ${best ? best.roundNo : '—'} 轮累计恒纪元跨过 ${fmtNum(g.endDetail ? g.endDetail.threshold : settings.thresholds[4], 2)} 年，本局达成“存活成功”。`
+    : last ? roundEndDetailNote(last) : '本局已结束。';
+  const strip = rounds.length ? `<div class="modal-round-strip" aria-hidden="true">${rounds.map(r => {
+    const cls = best && r.no === best.roundNo ? 'best' : r.endReason === 'victory' ? 'good' : '';
+    return `<i class="${cls}" title="${escapeHtml(`第 ${r.no} 轮 · ${STAGE_DEFS[r.stageIndexAtEnd] ? STAGE_DEFS[r.stageIndexAtEnd].name : ''} · 恒 ${fmtNum(r.stableYears, 2)} 年 · ${reasonShort(r)}`)}"></i>`;
+  }).join('')}</div>` : '';
+  const bestHtml = best ? `
+    <div class="modal-best">
+      <div class="medal">最</div>
+      <div class="best-copy">
+        <span>恒纪元累计最长的文明 · 第 ${best.roundNo} 轮</span>
+        <strong>${escapeHtml((STAGE_DEFS[best.stageIndex] || STAGE_DEFS[0]).full)}</strong>
+        <small>累计恒纪元 ${fmtNum(best.stableYears, 2)} 年 · ${(STAGE_DEFS[best.stageIndex] || STAGE_DEFS[0]).epithet} · 占本局推演总年数 ${fmtNum(bestShare, 1)}%${allStable > 1e-9 ? ` · 占全部恒纪元 ${fmtNum(best.stableYears / allStable * 100, 1)}%` : ''}</small>
+      </div>
+    </div>` : '';
+  const html = `
+    <div class="modal-kicker ${victory ? 'teal' : 'red'}">${kicker}</div>
+    <h2 class="modal-title" id="modalTitle">${title}</h2>
+    <p class="modal-subtitle">种子 <strong>${escapeHtml(app.seed)}</strong> 的演算到此结束。下面是这个三体星系留下的全部记录。</p>
+    <div class="modal-stats">
+      <div class="modal-stat"><span>本局总年数</span><strong>${fmtNum(g.completedYears, 2)}<small>年</small></strong></div>
+      <div class="modal-stat"><span>总轮数</span><strong>${g.rounds.length}<small>轮</small></strong></div>
+      <div class="modal-stat highlight"><span>最长恒纪元累计</span><strong>${best ? fmtNum(best.stableYears, 2) : '—'}<small>${best ? '年' : ''}</small></strong></div>
+      <div class="modal-stat"><span>最佳轮恒纪元 / 总年数</span><strong>${fmtNum(bestShare, 1)}<small>%</small></strong></div>
+    </div>
+    ${strip}
+    <p class="modal-section-label">恒纪元最长的文明 · LONGEST STABLE CIVILIZATION</p>
+    ${bestHtml || '<div class="empty-history">本局没有任何完成的轮次。</div>'}
+    <p class="modal-note">${reasonsText}</p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost btn-sm" type="button" data-action="close-modal">关闭 · 查看本局星图</button>
+      <button class="btn btn-primary" type="button" data-action="new-game">开启下一局 · 重新随机 →</button>
+    </div>`;
+  openModal('game', html, { dismissible: true, gameModal: true, victory });
+}
+
+/* ---------- 星图绘制 ---------- */
+const TWO_PI = Math.PI * 2;
+function hexToRgb(hex) {
+  const h = hex.replace('#', '');
+  return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+}
+function rgbaColor(hex, a) { const c = hexToRgb(hex); return `rgba(${c[0]},${c[1]},${c[2]},${a})`; }
+
+function initStarfield() {
+  if (app.starfield) return;
+  const rng = mulberry32(0xC0FFEE);
+  app.starfield = [];
+  for (let i = 0; i < 170; i++) {
+    const tint = rng() < 0.13 ? '#ffd9a8' : rng() < 0.45 ? '#bcd6ff' : '#ffffff';
+    app.starfield.push({
+      x: rng(), y: rng(), r: 0.35 + rng() * 1.15, a: 0.14 + rng() * 0.52,
+      ph: rng() * TWO_PI, sp: 0.35 + rng() * 1.25, tint
+    });
+  }
+}
+
+function resizeCanvas() {
+  const canvas = app.canvasEl;
+  if (!canvas || !canvas.parentElement) return;
+  const rect = canvas.parentElement.getBoundingClientRect();
+  const w = Math.max(1, Math.round(rect.width)), h = Math.max(1, Math.round(rect.height));
+  const dpr = Math.min(Math.max(window.devicePixelRatio || 1, 1), 2);
+  const bw = Math.round(w * dpr), bh = Math.round(h * dpr);
+  if (canvas.width !== bw || canvas.height !== bh) {
+    canvas.width = bw; canvas.height = bh;
+    app.canvas.w = w; app.canvas.h = h; app.dpr = dpr;
+    _lastEraSig = '';
+  }
+}
+
+function updateCamera(dtRender) {
+  if (!app.stars.length || !app.planet) return;
+  const com = starCenter(app.stars);
+  let extent = 0;
+  for (const s of app.stars) extent = Math.max(extent, hypot2(s.x - com.x, s.y - com.y));
+  extent = Math.max(extent, hypot2(app.planet.x - com.x, app.planet.y - com.y) + 0.2);
+  const target = clamp(extent * 1.38, 6.0, 32);
+  const cam = app.camera;
+  if (!cam.initialized) {
+    cam.cx = com.x; cam.cy = com.y; cam.fitR = target; cam.initialized = true;
+  } else {
+    const k = 1 - Math.exp(-Math.max(0.012, Math.min(dtRender, 0.1)) * 3.2);
+    cam.cx += (com.x - cam.cx) * k;
+    cam.cy += (com.y - cam.cy) * k;
+    cam.fitR += (target - cam.fitR) * k;
+  }
+}
+
+function drawBackdrop(ctx, w, h, nowMs) {
+  const r = Math.max(w, h);
+  let g = ctx.createRadialGradient(w * 0.52, h * 0.44, 0, w * 0.52, h * 0.44, r * 0.74);
+  g.addColorStop(0, 'rgba(18,45,74,.42)');
+  g.addColorStop(0.45, 'rgba(8,20,38,.20)');
+  g.addColorStop(1, 'rgba(3,7,13,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  g = ctx.createRadialGradient(w * 0.1, h * 0.96, 0, w * 0.1, h * 0.96, r * 0.52);
+  g.addColorStop(0, 'rgba(55,34,88,.16)');
+  g.addColorStop(1, 'rgba(8,8,20,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  const stars = app.starfield || [];
+  const tSec = nowMs / 1000;
+  for (const s of stars) {
+    const a = s.a * (0.72 + 0.28 * Math.sin(tSec * s.sp + s.ph));
+    ctx.globalAlpha = a;
+    ctx.fillStyle = s.tint;
+    ctx.beginPath(); ctx.arc(s.x * w, s.y * h, s.r, 0, TWO_PI); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawScale(pxPerAU) {
+  if (!els.scaleLine) return;
+  const target = 72 / pxPerAU;
+  const nice = [0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100];
+  let pick = nice[0], diff = Infinity;
+  for (const v of nice) {
+    const d = Math.abs(Math.log(v / target));
+    if (d < diff) { diff = d; pick = v; }
+  }
+  const px = clamp(pick * pxPerAU, 34, 128);
+  els.scaleLine.style.width = px.toFixed(0) + 'px';
+  setText(els.scaleText, `${fmtNum(pick, pick < 1 ? (pick < 0.1 ? 2 : 1) : 0)} AU`);
+}
+
+function drawScene(nowMs) {
+  const canvas = app.canvasEl, ctx = app.canvasEl && app.canvasEl.getContext('2d');
+  if (!ctx) return;
+  const w = app.canvas.w, h = app.canvas.h;
+  if (!(w > 0 && h > 0)) return;
+  ctx.setTransform(app.dpr, 0, 0, app.dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  drawBackdrop(ctx, w, h, nowMs);
+  if (!app.game || !app.round || !app.planet || app.stars.length !== 3) return;
+  const round = app.round;
+  const cam = app.camera;
+  const minDim = Math.min(w, h);
+  const pxPerAU = (minDim * 0.46) / Math.max(cam.fitR, 0.1);
+  const toScr = (x, y) => ({ x: w / 2 + (x - cam.cx) * pxPerAU, y: h / 2 - (y - cam.cy) * pxPerAU });
+  drawScale(pxPerAU);
+
+  /* 质心十字 */
+  const com = starCenter(app.stars), cp = toScr(com.x, com.y);
+  if (cp.x > -20 && cp.x < w + 20 && cp.y > -20 && cp.y < h + 20) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(205,220,240,.28)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(cp.x - 4, cp.y); ctx.lineTo(cp.x + 4, cp.y); ctx.moveTo(cp.x, cp.y - 4); ctx.lineTo(cp.x, cp.y + 4); ctx.stroke();
+    ctx.font = '9px ui-sans-serif, "Microsoft YaHei", sans-serif';
+    ctx.fillStyle = 'rgba(205,220,240,.40)'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText('质心', cp.x + 8, cp.y + 9);
+    ctx.restore();
+  }
+
+  /* 行星拖尾 */
+  const tr = app.trail || [];
+  if (tr.length > 1) {
+    ctx.save();
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (let i = 0; i < tr.length; i++) {
+      const p = toScr(tr[i].x, tr[i].y);
+      if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+    }
+    ctx.strokeStyle = 'rgba(110,231,212,.24)'; ctx.lineWidth = 1.0; ctx.stroke();
+    const tailStart = Math.max(0, tr.length - 190);
+    if (tailStart < tr.length - 1) {
+      ctx.beginPath();
+      for (let i = tailStart; i < tr.length; i++) {
+        const p = toScr(tr[i].x, tr[i].y);
+        if (i === tailStart) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+      }
+      ctx.shadowColor = 'rgba(110,231,212,.55)'; ctx.shadowBlur = 7;
+      ctx.strokeStyle = 'rgba(130,242,225,.42)'; ctx.lineWidth = 1.35; ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  /* 三颗恒星：统一物理半径之外，用视觉色温与光晕表达 */
+  const sunR = clamp(minDim * 0.0205, 6.2, 11);
+  for (let i = 0; i < 3; i++) {
+    const s = app.stars[i], p = toScr(s.x, s.y), color = STAR_COLORS[i];
+    const glowR = sunR * 5.8;
+    if (p.x < -glowR || p.x > w + glowR || p.y < -glowR || p.y > h + glowR) continue;
+    ctx.save();
+    let g = ctx.createRadialGradient(p.x, p.y, sunR * 0.25, p.x, p.y, glowR);
+    g.addColorStop(0, rgbaColor(color, 0.62));
+    g.addColorStop(0.16, rgbaColor(color, 0.34));
+    g.addColorStop(0.42, rgbaColor(color, 0.11));
+    g.addColorStop(0.72, rgbaColor(color, 0.032));
+    g.addColorStop(1, rgbaColor(color, 0));
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(p.x, p.y, glowR, 0, TWO_PI); ctx.fill();
+    ctx.strokeStyle = rgbaColor(color, 0.16); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(p.x, p.y, sunR * 2.35, 0, TWO_PI); ctx.stroke();
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.arc(p.x, p.y, sunR, 0, TWO_PI); ctx.fill();
+    g = ctx.createRadialGradient(p.x - sunR * 0.34, p.y - sunR * 0.38, sunR * 0.04, p.x, p.y, sunR * 1.08);
+    g.addColorStop(0, 'rgba(255,255,255,.98)');
+    g.addColorStop(0.34, 'rgba(255,252,240,.74)');
+    g.addColorStop(0.7, rgbaColor(color, 0.20));
+    g.addColorStop(1, rgbaColor(color, 0));
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(p.x, p.y, sunR, 0, TWO_PI); ctx.fill();
+    ctx.font = '600 10px ui-monospace, Consolas, monospace';
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = rgbaColor('#ffffff', 0.58);
+    ctx.shadowColor = 'rgba(0,0,0,.8)'; ctx.shadowBlur = 4;
+    ctx.fillText(STAR_LETTERS[i], p.x + sunR + 6, p.y - sunR - 4);
+    ctx.restore();
+  }
+
+  /* 行星 */
+  const pp = toScr(app.planet.x, app.planet.y);
+  if (pp.x > -30 && pp.x < w + 30 && pp.y > -30 && pp.y < h + 30) {
+    const T = round.lastTemp;
+    const pc = T < T_LOW ? '#8fb9ff' : T > T_HIGH ? '#ff7b6f' : '#6ee7d4';
+    const pulse = 0.5 + 0.5 * Math.sin(nowMs / 420);
+    ctx.save();
+    let g = ctx.createRadialGradient(pp.x, pp.y, 0, pp.x, pp.y, 22);
+    g.addColorStop(0, rgbaColor(pc, 0.52));
+    g.addColorStop(0.28, rgbaColor(pc, 0.22));
+    g.addColorStop(1, rgbaColor(pc, 0));
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(pp.x, pp.y, 22, 0, TWO_PI); ctx.fill();
+    if (!round.ended) {
+      ctx.strokeStyle = rgbaColor(pc, 0.16 + 0.16 * pulse); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(pp.x, pp.y, 5.6 + 1.6 * pulse, 0, TWO_PI); ctx.stroke();
+    }
+    ctx.fillStyle = pc;
+    ctx.beginPath(); ctx.arc(pp.x, pp.y, 2.8, 0, TWO_PI); ctx.fill();
+    g = ctx.createRadialGradient(pp.x - 0.9, pp.y - 0.9, 0.2, pp.x, pp.y, 2.8);
+    g.addColorStop(0, 'rgba(255,255,255,.95)');
+    g.addColorStop(0.55, 'rgba(255,255,255,.32)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(pp.x, pp.y, 2.8, 0, TWO_PI); ctx.fill();
+    ctx.restore();
+  }
+}
+
+/* ---------- 主循环（rAF 只负责渲染与喂步；物理只在 stepSimulation 中推进） ---------- */
+function advanceSimulation(dtReal) {
+  const g = app.game, round = app.round;
+  if (!g || !round || g.phase !== 'running') return;
+  app.accumulator = Math.min(app.accumulator + dtReal * app.speed * BASE_STEPS_PER_YEAR_RATE / app.dt0, 6000);
+  let budget = 4500;
+  while (app.accumulator >= 1 && budget > 0 && g.phase === 'running') {
+    stepSimulation();
+    app.accumulator -= 1; budget--;
+    if (round.ended) break;
+  }
+  if (g.phase !== 'running') { app.accumulator = 0; return; }
+  app.classifyClock = (app.classifyClock || 0) + dtReal;
+  if (app.classifyClock >= 0.045 || !round.classified) {
+    classifyEra(round.years);
+    app.classifyClock = 0;
+  }
+}
+
+let _frameHandle = null;
+function frame(nowMs) {
+  _frameHandle = requestAnimationFrame(frame);
+  resizeCanvas();
+  if (!app.game) return;
+  if (!app.lastTs) app.lastTs = nowMs;
+  let dtReal = (nowMs - app.lastTs) / 1000;
+  if (!(dtReal > 0)) dtReal = 0.016;
+  dtReal = Math.min(dtReal, 0.1);
+  app.lastTs = nowMs;
+  if (app.game.phase === 'running') advanceSimulation(dtReal);
+  updateCamera(dtReal);
+  drawScene(nowMs);
+  if (nowMs - (app.lastUiPaint || 0) >= 70) {
+    app.lastUiPaint = nowMs;
+    updateLiveUI();
+    updateHistory();
+  }
+}
+
+/* ---------- 事件 ---------- */
+function isInteractiveTarget(t) {
+  if (!t || !t.tagName) return false;
+  const tag = t.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON' || tag === 'A' || t.isContentEditable;
+}
+
+function handleModalAction(action) {
+  switch (action) {
+    case 'close-modal': closeModal(); break;
+    case 'open-settings': openSettingsModal(); break;
+    case 'reset-settings':
+      fillSettingsForm({
+        dominanceThreshold: DEFAULT_SETTINGS.dominanceThreshold,
+        eraWindowFactor: DEFAULT_SETTINGS.eraWindowFactor,
+        extinctFactor: DEFAULT_SETTINGS.extinctFactor,
+        thresholds: DEFAULT_SETTINGS.thresholds.slice()
+      });
+      break;
+    case 'apply-settings': applySettingsFromForm(); break;
+    case 'next-after-round': continueAfterRoundModal(); break;
+    case 'new-game': newGame(); break;
+    default: break;
+  }
+}
+
+function bindEvents() {
+  document.querySelectorAll('.speed-control button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      app.speed = Number(btn.dataset.speed) || 1;
+      syncControls();
+      showToast(`时间流速 ${app.speed}× · 每秒约 ${fmtNum(app.speed * BASE_STEPS_PER_YEAR_RATE, 0)} 个模拟年`, 1900);
+    });
+  });
+  els.btnPause.addEventListener('click', togglePause);
+  els.pauseOverlay.addEventListener('click', togglePause);
+  els.btnNext.addEventListener('click', continueAfterRoundModal);
+  els.btnNew.addEventListener('click', () => newGame());
+  els.btnModel.addEventListener('click', openModelModal);
+  els.btnSettings.addEventListener('click', openSettingsModal);
+  els.modalClose.addEventListener('click', () => { if (app.modal.dismissible) closeModal(); });
+  els.modalBackdrop.addEventListener('click', () => { if (app.modal.dismissible) closeModal(); });
+  els.modalBody.addEventListener('click', e => {
+    const btn = e.target.closest ? e.target.closest('[data-action]') : null;
+    if (btn) handleModalAction(btn.dataset.action);
+  });
+  els.modalBody.addEventListener('input', e => {
+    if (!e.target || !e.target.id) return;
+    if (e.target.classList) e.target.classList.remove('invalid');
+    const err = document.getElementById('settingsError');
+    if (err) err.textContent = '';
+    updateSettingsPreview();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !els.modalRoot.hidden) {
+      if (app.modal.dismissible) closeModal();
+      return;
+    }
+    if (e.code === 'Space' && els.modalRoot.hidden && !isInteractiveTarget(e.target)) {
+      e.preventDefault();
+      togglePause();
+    }
+  });
+  window.addEventListener('resize', () => {
+    resizeCanvas();
+    _lastEraSig = '';
+    if (app.round) updateLiveUI();
+  });
+  if (typeof ResizeObserver !== 'undefined' && app.canvasEl && app.canvasEl.parentElement) {
+    const ro = new ResizeObserver(() => {
+      resizeCanvas();
+      _lastEraSig = '';
+      if (app.round) updateLiveUI();
+    });
+    ro.observe(app.canvasEl.parentElement);
+  }
+}
+
+function initApp() {
+  cacheEls();
+  initStarfield();
+  bindEvents();
+  resizeCanvas();
+  let seed = null;
+  try { seed = new URLSearchParams(window.location.search).get('seed'); } catch (e) { /* local file */ }
+  newGame(seed || undefined, { silent: true });
+  updateAllUI();
+  _frameHandle = requestAnimationFrame(frame);
+  document.documentElement.dataset.ready = '1';
+}
+
+/* 调试/自动化接口：只暴露引擎与重绘入口，不改变正常交互路径 */
+window.__TRI = {
+  app,
+  getSettings: () => settings,
+  newGame, startNextRound, continueAfterRoundModal,
+  stepSimulation, classifyEra, updateAllUI, updateLiveUI, updateHistory, drawScene, resizeCanvas,
+  characteristic, systemEnergy, temperatureAt, dominanceAt, nearestStarInfo, starMinPair,
+  stageFor, showRoundModal, showGameEndModal, openModelModal, openSettingsModal
+};
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initApp);
+else initApp();
+</script>
+</body>
+</html>
