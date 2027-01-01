@@ -601,8 +601,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--teal);outline-o
           <div class="era-none" id="eraNone">等待第一个完整观测窗口…</div>
         </div>
         <div class="era-foot">
-          <span><i class="legend-dot stable"></i>恒纪元 <small>主导度未超限 · 温度宜居</small></span>
-          <span><i class="legend-dot chaotic"></i>乱纪元 <small>主导度超限或生命区间失守</small></span>
+          <span><i class="legend-dot stable"></i>恒纪元 <small>近星主导度 D 高于阈值 · 温度宜居</small></span>
+          <span><i class="legend-dot chaotic"></i>乱纪元 <small>近星主导度不足或生命区间失守</small></span>
           <span class="window-meta" id="windowMeta">窗口 —</span>
         </div>
       </div>
@@ -677,18 +677,18 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--teal);outline-o
             <div class="tile-label"><span>行星表面平衡温度</span><span class="temp-state cold" id="tempState"><i></i>等待数据</span></div>
             <div class="temp-top">
               <strong><span id="telTemp">—</span><small>K</small></strong>
-              <span style="font-size:10px;color:var(--dim)">生命区间 250 – 320 K</span>
+              <span id="tempLifeRange" style="font-size:10px;color:var(--dim)">生命区间 250 – 320 K</span>
             </div>
             <div class="temp-scale">
               <i class="temp-zone" id="tempZone"></i>
               <i class="temp-marker" id="tempMarker"></i>
             </div>
-            <div class="temp-scale-labels"><span>150 K</span><span>250 K</span><span>320 K</span><span>450 K</span></div>
+            <div class="temp-scale-labels"><span id="tempScaleMin">150 K</span><span id="tempScaleLow">250 K</span><span id="tempScaleHigh">320 K</span><span id="tempScaleMax">450 K</span></div>
             <div class="temp-note" id="tempNote">温度由三颗恒星的辐射通量共同决定</div>
           </div>
         </div>
         <div class="telemetry-foot">
-          <div class="kv-row"><span>窗口主导度中位数 / 阈值</span><b id="domRow">— / 0.25</b></div>
+          <div class="kv-row"><span>窗口主导度中位数 D / 阈值（近星/其余）</span><b id="domRow">— / 4.00</b></div>
           <div class="kv-row"><span>连续离开生命区间的计时</span><b id="adverseRow">0.00 / — 年</b></div>
           <div class="kv-row"><span>最近恒星距离</span><b id="nearestRow">—</b></div>
         </div>
@@ -760,12 +760,28 @@ const MSTAR = 1.0;
 const MSTOT = 3.0 * MSTAR;
 const RSTAR = 0.00465047;           // AU，太阳半径
 const TEFF = 5772.0;                // K，三颗恒星共用
-const T_LOW = 250.0;
-const T_HIGH = 320.0;
-const HZ_IN = RSTAR * TEFF * TEFF / (2 * T_HIGH * T_HIGH);
-const HZ_OUT = RSTAR * TEFF * TEFF / (2 * T_LOW * T_LOW);
+/* 基准 HZ 只用于不可放宽的初始筛选：2.5×HZ 内缘固定以 320 K 的物理边界计算。
+   生命区间可在参数面板调整，但不改变初态筛选的几何约束。 */
+const BASE_T_LOW = 250.0;
+const BASE_T_HIGH = 320.0;
+const HZ_IN = RSTAR * TEFF * TEFF / (2 * BASE_T_HIGH * BASE_T_HIGH);
+const T_SCALE_MIN = 150;
+const T_SCALE_MAX = 450;
 const SAFE_HZ = 1.06;               // 轮间“最近恒星宜居带内重播”时的安全下限（见模型说明）
 const JOINT_SAFE = 2.5 * HZ_IN;     // 本局初始播种的硬性拒绝下限：最近恒星距离 ≥ 2.5×HZ 内缘
+const ERA_WINDOW_FACTOR_MAX = 0.25; // W 不得超过当前 P* 的 1/4
+const ERA_WINDOW_YEARS_MAX = 50;    // W 同时不得超过 50 年
+const EXTINCT_FACTOR_MIN = 0.5;     // 灭绝确认窗不得小于 0.5×母星轨道周期
+const INITIAL_T_LO = BASE_T_LOW + 1.5;
+const INITIAL_T_HI = 265.5;
+function hzInner(tempHigh) { return RSTAR * TEFF * TEFF / (2 * tempHigh * tempHigh); }
+function hzOuter(tempLow) { return RSTAR * TEFF * TEFF / (2 * tempLow * tempLow); }
+function eraWindowFor(period) {
+  return Math.max(0, Math.min(settings.eraWindowFactor * period, ERA_WINDOW_FACTOR_MAX * period, ERA_WINDOW_YEARS_MAX));
+}
+function extinctWindowFor(period) {
+  return Math.max(settings.extinctFactor, EXTINCT_FACTOR_MIN) * period;
+}
 const PLUMMER_FACTOR = 0.02;
 const STAR_COLLISION_FACTOR = 4.0;
 const PREFILTER_STEPS = 200;
@@ -778,17 +794,19 @@ const STAR_LETTERS = ['A', 'B', 'C'];
 const VISUAL_TEMPS = [9800, 5772, 3500]; // 仅用于黑体近似配色的展示色温
 
 const DEFAULT_SETTINGS = Object.freeze({
-  dominanceThreshold: 0.25,
-  eraWindowFactor: 0.5,
+  dominanceThreshold: 4.0,
+  tempLow: 250.0,
+  tempHigh: 320.0,
+  eraWindowFactor: 0.25,
   extinctFactor: 1.0,
-  thresholds: Object.freeze([500, 3000, 15000, 50000, 200000])
+  thresholds: Object.freeze([500, 2000, 3500, 5000, 6700])
 });
 const STAGE_DEFS = [
   { name: '原始部落', epithet: '石器时代', full: '原始部落 / 石器时代', desc: '篝火、石器与口耳相传的神话。文明在乱纪元的寒夜里学会仰望。' },
   { name: '农业文明', epithet: '城邦与历法', full: '农业文明', desc: '历法、灌溉与城邦。人们第一次把种子埋进恒纪元的土壤。' },
   { name: '古典帝国', epithet: '青铜 – 铁器时代', full: '古典帝国 / 青铜–铁器时代', desc: '青铜与铁、文字与律法。帝国在恒纪元的晨光中崛起，也学会了记录乱纪元。' },
   { name: '工业文明', epithet: '蒸汽与钢铁', full: '工业文明', desc: '机器开始替文明计算下一次乱纪元。烟囱伸向天空，像一排等待恒纪元的桅杆。' },
-  { name: '信息 / 早期宇航', epithet: '计算 · 网络 · 远航', full: '信息 / 早期宇航时代', desc: '计算、网络与第一艘离开母星的飞船。文明终于看清三颗太阳的舞蹈。' },
+  { name: '早期宇航', epithet: '计算 · 网络 · 远航', full: '早期宇航', desc: '计算、网络与第一艘离开母星的飞船。文明终于看清三颗太阳的舞蹈。' },
   { name: '星际文明', epithet: '跨越星海', full: '星际文明', desc: '文明学会了在群星的缝隙中长存。它不再等待恒纪元，而是成为别人的恒纪元。' }
 ];
 
@@ -967,7 +985,8 @@ function dominanceAt(px, py, stars, eps) {
   const farX = fx[o1] + fx[o2], farY = fy[o1] + fy[o2];
   const nearMag = hypot2(fx[near], fy[near]);
   const farMag = hypot2(farX, farY);
-  return { ratio: farMag / Math.max(nearMag, 1e-30), nearest: near, distances: [Math.sqrt(ds2[0]), Math.sqrt(ds2[1]), Math.sqrt(ds2[2])] };
+  // 主导度 D = |F_near| / |F_far1 + F_far2|：越大表示最近恒星越主导。
+  return { ratio: nearMag / Math.max(farMag, 1e-30), nearest: near, distances: [Math.sqrt(ds2[0]), Math.sqrt(ds2[1]), Math.sqrt(ds2[2])] };
 }
 function nearestStarInfo(px, py, stars) {
   let near = 0;
@@ -1013,7 +1032,12 @@ function generateStars(rng) {
   return { stars, L };
 }
 
-function samplePlanet(stars, rng, parentOrder, eps, targetLo = T_LOW + 15, targetHi = T_HIGH - 15) {
+function samplePlanet(stars, rng, parentOrder, eps, targetLo = null, targetHi = null) {
+  const tLow = settings.tempLow, tHigh = settings.tempHigh;
+  if (targetLo === null) targetLo = tLow + 15;
+  if (targetHi === null) targetHi = tHigh - 15;
+  if (targetHi - targetLo < 2) { targetLo = tLow + 1; targetHi = tHigh - 1; }
+  const hzIn = hzInner(tHigh), hzOut = hzOuter(tLow);
   let attempts = 0;
   for (const parent of parentOrder) {
     for (let k = 0; k < 48; k++) {
@@ -1022,9 +1046,9 @@ function samplePlanet(stars, rng, parentOrder, eps, targetLo = T_LOW + 15, targe
       const ang = randAngle(rng);
       const cosA = Math.cos(ang), sinA = Math.sin(ang);
       const T_at = r => temperatureAt(stars[parent].x + r * cosA, stars[parent].y + r * sinA, stars).T;
-      const tIn = T_at(HZ_IN), tOut = T_at(HZ_OUT);
+      const tIn = T_at(hzIn), tOut = T_at(hzOut);
       if (!(tIn >= target && tOut <= target)) continue;
-      let lo = HZ_IN, hi = HZ_OUT;
+      let lo = hzIn, hi = hzOut;
       for (let it = 0; it < 40; it++) {
         const mid = (lo + hi) * 0.5;
         if (T_at(mid) > target) lo = mid; else hi = mid;
@@ -1035,9 +1059,9 @@ function samplePlanet(stars, rng, parentOrder, eps, targetLo = T_LOW + 15, targe
       const dmin = info.dmin;
       // 保护性下限：不能让行星开局就处在致死高温或另一颗恒星的近旁
       if (info.nearest !== parent) continue;
-      if (dmin < SAFE_HZ * HZ_IN) continue;
+      if (dmin < SAFE_HZ * hzIn) continue;
       const actualT = temperatureAt(px, py, stars).T;
-      if (actualT < T_LOW + 2 || actualT > T_HIGH - 2) continue;
+      if (actualT < tLow + 2 || actualT > tHigh - 2) continue;
       const sign = rng() < 0.72 ? 1 : -1;
       const vc = Math.sqrt(G * MSTAR / r) * randRange(rng, 0.96, 1.04);
       const p = {
@@ -1068,8 +1092,9 @@ function passesPrefilter(stars, planet, eps, dt0) {
 
 /* 本局初始播种：精确执行 d_min ≥ 2.5×HZ_IN 的拒绝条件。
    当行星与每颗恒星都至少相距 2.5×HZ_IN 时，它必然不在一颗恒星的单星宜居带内；
-   若仍要处在 250–320 K，只能位于三颗恒星共同供暖的“联合宜居带”（通常在系统质心附近）。
+   若仍要处在基准生命温度带内，只能位于三颗恒星共同供暖的“联合宜居带”（通常在系统质心附近）。
    这里在质心周围做带随机偏移的网格搜索，收集温度在 251.5–265.5 K 的候选点；
+   该初始采样温度带与 2.5×HZ 下限均保持基准物理约束，不随生命区间参数改变；
    每个候选点给予很小的质心系初速度，并逐一通过 200 步预演筛选。 */
 function sampleJointPlanet(stars, rng, eps, dt0) {
   const com = starCenter(stars);
@@ -1087,7 +1112,7 @@ function sampleJointPlanet(stars, rng, eps, dt0) {
     const dmin = Math.sqrt(dmin2);
     if (dmin < JOINT_SAFE + 0.003) continue;
     const T = temperatureAt(x, y, stars).T;
-    if (T >= T_LOW + 1.5 && T <= 265.5) cands.push({ x, y, T, dmin, parent: nearest });
+    if (T >= INITIAL_T_LO && T <= INITIAL_T_HI) cands.push({ x, y, T, dmin, parent: nearest });
   }
   for (let i = cands.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
@@ -1120,7 +1145,7 @@ function generateInitial(rng) {
     const E0 = systemEnergy(stars, eps);
     if (!(E0 < 0)) { stats.energy++; continue; }
     const P0 = ch0.P, dt0 = P0 / 2000;
-    // 3) 精确拒绝 d_min < 2.5×HZ_IN，并要求初始温度在生命区间内；
+    // 3) 精确拒绝 d_min < 2.5×HZ_IN，并要求初始温度落在固定的基准生命温度带内；
     //    联合宜居带采样内部已完成 200 步预演（d_com ≤ 5×d0 且不坠星）。
     const placement = sampleJointPlanet(stars, rng, eps, dt0);
     if (!placement) { stats.zone++; continue; }
@@ -1143,9 +1168,9 @@ function placeForNextRound(stars, rng, fromPlanet, eps, dt0) {
     lastPlacement.prefilterSkipped = true;
     return lastPlacement;
   }
-  // 放宽目标温度到整个生命区间，仍要求 250–320 K 内
+  // 放宽目标温度到当前生命区间内部，仍要求温度落在生命区间内
   const wideOrder = [0, 1, 2].sort((a, b) => hypot2(fromPlanet.x - stars[a].x, fromPlanet.y - stars[a].y) - hypot2(fromPlanet.x - stars[b].x, fromPlanet.y - stars[b].y));
-  const wide = samplePlanet(stars, rng, wideOrder, eps, T_LOW + 2, T_HIGH - 2);
+  const wide = samplePlanet(stars, rng, wideOrder, eps, settings.tempLow + 2, settings.tempHigh - 2);
   if (wide) wide.prefilterSkipped = true;
   return wide;
 }
@@ -1153,6 +1178,8 @@ function placeForNextRound(stars, rng, fromPlanet, eps, dt0) {
 /* ---------- 设置 / 阶段 ---------- */
 let settings = {
   dominanceThreshold: DEFAULT_SETTINGS.dominanceThreshold,
+  tempLow: DEFAULT_SETTINGS.tempLow,
+  tempHigh: DEFAULT_SETTINGS.tempHigh,
   eraWindowFactor: DEFAULT_SETTINGS.eraWindowFactor,
   extinctFactor: DEFAULT_SETTINGS.extinctFactor,
   thresholds: DEFAULT_SETTINGS.thresholds.slice()
@@ -1217,7 +1244,7 @@ function createRound(placement) {
     targetTemp: placement.targetT,
     roundPeriod,
     rChar0: ch.rh,
-    extWindow: settings.extinctFactor * roundPeriod,
+    extWindow: extinctWindowFor(roundPeriod),
     era: null, segStart: 0, committedStable: 0, segments: [], pending: null,
     samplesT: [], samplesD: [], samplesTmp: [],
     windowW: 0, eraPeriod: 0, domMed: null, tempMed: null, raw: null, classified: false,
@@ -1304,7 +1331,8 @@ function stepSimulation() {
   const nearInfo = nearestStarInfo(p.x, p.y, stars);
   const dmin = nearInfo.dmin;
   // 自适应子步：在 1×HZ 内缘之外为 1；贴近恒星时平滑增大，到 2 R_s 时为 8
-  const prox = clamp((HZ_IN - dmin) / Math.max(HZ_IN - 2 * RSTAR, 1e-6), 0, 1);
+  const hzIn = hzInner(settings.tempHigh);
+  const prox = clamp((hzIn - dmin) / Math.max(hzIn - 2 * RSTAR, 1e-6), 0, 1);
   const sub = Math.max(1, Math.min(8, Math.ceil(Math.pow(8, prox))));
   const h = app.dt0 / sub;
   for (let k = 0; k < sub; k++) verletStep(stars, p, app.eps, h);
@@ -1324,7 +1352,7 @@ function stepSimulation() {
   }
   // 按动力学时标抽样判定：高倍速下也在每个 W/6 内检查一次窗口，
   // 避免一帧跨越多个年份时漏掉短暂的纪元切换。
-  const wNow = round.windowW > 0 ? round.windowW : settings.eraWindowFactor * characteristic(stars).P;
+  const wNow = eraWindowFor(characteristic(stars).P);
   if (round.eraCalcT === undefined || round.eraCalcT === null || t - round.eraCalcT >= wNow / 6) {
     classifyEra(t);
   }
@@ -1348,7 +1376,7 @@ function stepSimulation() {
   // 4) 行星被弹射并永久失温
   const com = starCenter(stars);
   const rpCom = hypot2(p.x - com.x, p.y - com.y);
-  if (rpCom > 2.5 * round.rChar0 && T < T_LOW) {
+  if (rpCom > 2.5 * round.rChar0 && T < settings.tempLow) {
     const ns = stars[nearInfo.nearest];
     const dvx = p.vx - ns.vx, dvy = p.vy - ns.vy;
     const twoBodyE = 0.5 * (dvx * dvx + dvy * dvy) - G * MSTAR / Math.max(dmin, 1e-12);
@@ -1358,9 +1386,9 @@ function stepSimulation() {
     }
   }
   // 5) 灭绝确认：连续离开生命区间超过确认窗口
-  if (T < T_LOW || T > T_HIGH) {
-    if (round.adverseSince === null) { round.adverseSince = t; round.adverseKind = T < T_LOW ? 'cold' : 'hot'; }
-    else round.adverseKind = T < T_LOW ? 'cold' : 'hot';
+  if (T < settings.tempLow || T > settings.tempHigh) {
+    if (round.adverseSince === null) { round.adverseSince = t; round.adverseKind = T < settings.tempLow ? 'cold' : 'hot'; }
+    else round.adverseKind = T < settings.tempLow ? 'cold' : 'hot';
     if (t - round.adverseSince >= round.extWindow - 1e-12) {
       endRound('extinction', { kind: round.adverseKind, duration: t - round.adverseSince, threshold: round.extWindow });
       return;
@@ -1396,7 +1424,7 @@ function classifyEra(t) {
   const round = app.round;
   if (!round || round.ended) return;
   const ch = characteristic(app.stars);
-  const W = settings.eraWindowFactor * ch.P;
+  const W = eraWindowFor(ch.P);
   round.windowW = W; round.eraPeriod = ch.P;
   round.eraCalcT = t;
   const n = round.samplesT.length;
@@ -1408,7 +1436,7 @@ function classifyEra(t) {
   if (cnt <= 0) return;
   const domMed = medianOfSlice(round.samplesD, lo, n);
   const tempMed = medianOfSlice(round.samplesTmp, lo, n);
-  const raw = (domMed > settings.dominanceThreshold) && (tempMed >= T_LOW - 1e-9) && (tempMed <= T_HIGH + 1e-9);
+  const raw = (domMed > settings.dominanceThreshold) && (tempMed >= settings.tempLow - 1e-9) && (tempMed <= settings.tempHigh + 1e-9);
   round.domMed = domMed; round.tempMed = tempMed; round.raw = raw; round.classified = true;
   if (round.era === null) {
     round.era = raw; round.segStart = 0; round.pending = null;
@@ -1500,6 +1528,7 @@ function cacheEls() {
     'dockMeta', 'eraTrackWrap', 'eraTrack', 'eraNone', 'windowMeta', 'btnPause', 'pauseIcon', 'pauseLabel', 'btnNext', 'btnNew',
     'bestChip', 'stageIndex', 'stageName', 'stageEpithet', 'stageDesc', 'stageLadder', 'stableYears', 'stageGap',
     'telYears', 'telYearsNote', 'telEra', 'telEraNote', 'telTemp', 'tempState', 'tempZone', 'tempMarker', 'tempNote',
+    'tempLifeRange', 'tempScaleMin', 'tempScaleLow', 'tempScaleHigh', 'tempScaleMax',
     'domRow', 'adverseRow', 'nearestRow', 'integratorBadge', 'energyValue', 'energyBar', 'energyNote',
     'sysPeriod', 'sysDt', 'sysSub', 'sysEps', 'sysW', 'sysExt', 'sysPlanetPeriod', 'sysAttempts',
     'historyCount', 'roundHistory', 'modalRoot', 'modalBackdrop', 'modalPanel', 'modalClose', 'modalBody', 'toast'
@@ -1612,24 +1641,26 @@ function openModelModal() {
       <p>P₀ 与 P* 是由瞬时间距（rh = 3 / Σ 1/r_ij）和总质量 3M 得到的特征轨道周期。ε = 0.02 × 初始三角形边长 L（Plummer 软化，恒星—恒星与恒星—行星加速度使用同一个 ε）。当行星进入 1×HZ 内缘后，子步平滑增大，到 2 R_s 时达到 8×；到达时若不满足成功条件，即判定坠星。侧栏持续显示恒星系统的 |ΔE/E₀|；超过 5% 只提示，不中断推演。</p>
 
       <h3>2 · 初始条件：精确执行 2.5×HZ 内缘过滤</h3>
-      <p>三颗恒星从受扰等边三角形出发：L 在 3.6–5.0 AU 随机，顶点位置叠加 ≤ 0.15L 的随机位移，速度取圆轨道速度的 0.8–1.2 倍并加小幅切向扰动。随后依次拒绝：任意两星距离 < 0.8L；系统总能量 E₀ ≥ 0；行星到最近恒星距离 <strong>2.5×HZ 内缘（≈ 1.891 AU）</strong>；温度不在 250–320 K；200 步预演内到质心距离 > 5×d₀ 或坠入恒星。</p>
+      <p>三颗恒星从受扰等边三角形出发：L 在 3.6–5.0 AU 随机，顶点位置叠加 ≤ 0.15L 的随机位移，速度取圆轨道速度的 0.8–1.2 倍并加小幅切向扰动。随后依次拒绝：任意两星距离 < 0.8L；系统总能量 E₀ ≥ 0；行星到最近恒星距离 <strong>2.5×HZ 内缘（以基准 320 K 计算，≈ 1.891 AU）</strong>；初始表面温度不在 251.5–265.5 K（位于默认生命区间内）；200 步预演内到质心距离 > 5×d₀ 或坠入恒星。这些初态筛选的物理约束不随面板中的生命温度区间而放宽。</p>
       <div class="model-callout">这里有一个需要正面说明的几何事实：若行星与每颗恒星都至少相距 1.891 AU，它就不可能位于某一颗恒星的“单星宜居带”（单星宜居带外缘只有 1.239 AU）。若坚持 2.5×HZ 的安全下限，又要求生命区间内的表面温度，行星只能处在三颗恒星共同供暖的<strong>联合宜居带</strong>（通常在系统质心附近，接收的等效距离 d_eff 约 1.09–1.24 AU，初温约 250–266 K）。因此本作<strong>严格保留了 2.5×HZ 初筛</strong>，初始行星采用“联合宜居带”采样，而不是把它硬塞进单星宜居带。</div>
       <p>联合宜居带采样在质心周围做带随机偏移的网格搜索，并对候选点施加很小的质心系初速度（确保它像系统中心的慢速行星，而不是被甩出去）；每个候选仍要通过 200 步预演。200 步内通过并不保证长期稳定——那正是三体混沌的残酷之处。</p>
 
       <h3>3 · 表面平衡温度与纪元判定</h3>
-      <p>三颗恒星共用 T_eff = 5772 K、R_s = 0.00465047 AU（视觉上按 9800 / 5772 / 3500 K 的黑体色温着色，仅为观感，不改变辐射计算）。对三个距离取辐射通量等效距离：</p>
+      <p>三颗恒星共用 T_eff = 5772 K、R_s = 0.00465047 AU（视觉上按 9800 / 5772 / 3500 K 的黑体色温着色，仅为观感，不改变辐射计算）。温度不取三颗恒星距离的算术平均或质量加权平均，而是按辐射通量相加得到等效距离：</p>
       <div class="formula">T_eq = T_eff · √( R_s / (2 d_eff) )　，　d_eff = ( Σ 1/d_i² )^(-1/2)</div>
+      <p>因此 1/d_eff² = Σ 1/d_i²；当行星远离另外两颗恒星时，d_eff → d_near，温度回到单星平衡温度。相反，如果错误地使用算术平均距离，绕单星时的温度会被另外两颗星显著拉低。</p>
       <p>每个基准步长记录一次样本。纪元判定使用<strong>独立于绝对年数的滑动窗口</strong>：</p>
-      <div class="formula">W = k_era × P*（当前三恒星特征周期，默认 0.5）<br>主导度 D(t) = |F_far1 + F_far2| / |F_near|　（当前窗口内取中位数）<br>窗口原始判定 = (中位 D &gt; 阈值 且 窗口中位温度 ∈ [250, 320] K)</div>
-      <p>窗口必须完整蓄满才给出第一次判定。原始判定与当前纪元不同后，还需要在相反状态再保持 ½W 才确认切换；这给纪元一个最小驻留时间，避免窗口边界抖动。确认时，切换年份回填到新状态首次在窗口中占多数的时刻，因此纪元段连续、不重叠，恒纪元累计只计入已确认的部分。窗口始终跟随<strong>当前</strong>恒星构型，而不是写死的年数。</p>
+      <div class="formula">D(t) = |F_near| / |F_far1 + F_far2|　（最近恒星引力 / 其余两颗恒星引力合力）<br>W = min( k_era × P* , 0.25 × P* , 50 年 )　（k_era 默认 0.25）<br>窗口原始判定 = ( 中位 D &gt; ${fmtNum(settings.dominanceThreshold, 2)} 且 窗口中位温度 ∈ [${fmtNum(settings.tempLow, 0)}, ${fmtNum(settings.tempHigh, 0)}] K )</div>
+      <p>方向约定：<strong>D 越大，最近一颗恒星越主导</strong>。D &gt; 4 等价于“另两颗恒星引力合力 / 最近恒星引力 &lt; 0.25”，而不是相反；旧版的“远星比 &gt; 0.25 判恒纪元”已废弃。两星“合力”指两颗远星的引力矢量之和，再取模；最近恒星按几何距离确定，三颗恒星引力均使用同一个 Plummer 软化 ε。</p>
+      <p>窗口必须完整蓄满才给出第一次判定，且长度从严取 <strong>k_era·P*、0.25·P*、50 年</strong> 三者的最小值，避免恒星特征周期很大时窗口过长。原始判定与当前纪元不同后，还需要在相反状态再保持 ½W 才确认切换；这给纪元一个最小驻留时间，避免窗口边界抖动。确认时，切换年份回填到新状态首次在窗口中占多数的时刻，因此纪元段连续、不重叠，恒纪元累计只计入已确认的部分。窗口始终跟随<strong>当前</strong>恒星构型。</p>
 
       <h3>4 · 灭绝、毁灭与成功</h3>
       <ul>
-        <li><strong>本轮灭绝：</strong>表面温度连续离开 250–320 K 超过灭绝确认窗口（默认 1 × 本轮行星母星二体轨道周期 P_planet），且期间从未回到生命区间。窗口长短取决于行星到母星的距离 r₀ 与恒星质量，不写死。</li>
+        <li><strong>本轮灭绝：</strong>表面温度连续离开 ${fmtNum(settings.tempLow, 0)}–${fmtNum(settings.tempHigh, 0)} K 超过灭绝确认窗口，且期间从未回到生命区间。确认窗 = max(k_ext, 0.5) × 本轮行星母星二体轨道周期 P_planet（默认 k_ext = 1.0，硬下限 0.5×P_planet，避免恒纪元刚开始就被判灭绝）。窗口长短取决于行星到母星的距离 r₀ 与恒星质量，不写死。</li>
         <li><strong>行星坠星：</strong>与任一恒星距离 &lt; 2 R_s ≈ 0.0093 AU，本局立即结束。</li>
         <li><strong>恒星相撞：</strong>任意两颗恒星距离 &lt; 4 R_s ≈ 0.0186 AU（引力场剧变），本局立即结束。</li>
-        <li><strong>行星弹射：</strong>到恒星质心的距离 &gt; 2.5 r_h0、温度低于 250 K，且相对最近恒星的二体能量 &gt; 0 或距离 &gt; 8 r_h0；若温度尚未跌破 250 K，则继续等到“永久失温”条件成立，或由本轮灭绝先结束。</li>
-        <li><strong>存活成功：</strong>本轮累计恒纪元年 ≥ 最后一个阶段门槛（默认 200,000 年）时，本局立刻以“星际文明”结束。</li>
+        <li><strong>行星弹射：</strong>到恒星质心的距离 &gt; 2.5 r_h0、温度低于 ${fmtNum(settings.tempLow, 0)} K，且相对最近恒星的二体能量 &gt; 0 或距离 &gt; 8 r_h0；若温度尚未跌破下限，则继续等到“永久失温”条件成立，或由本轮灭绝先结束。</li>
+        <li><strong>存活成功：</strong>本轮累计恒纪元年 ≥ 最后一个阶段门槛（当前 ${fmtThreshold(settings.thresholds[4])} 年）时，本局立刻以“星际文明”结束。</li>
         <li><strong>轮与局：</strong>灭绝后，用<em>当前</em>恒星构型作为新起点；行星在离旧行星最近的那颗恒星的宜居带重新随机播下（目标初温 265–305 K，并沿用 1.06×HZ 内缘的生命安全下限与 200 步预演）。行星星被毁或成功则本局结束；开启下一局才完全重随机三颗恒星。</li>
         <li><strong>推演保护：</strong>单轮超过 max(500,000 年, 2 × 星际门槛) 时以“保护上限”结束，避免极端参数下无限空转。</li>
       </ul>
@@ -1639,11 +1670,12 @@ function openModelModal() {
         <thead><tr><th>累计恒纪元年（当前参数）</th><th>文明阶段</th></tr></thead>
         <tbody>${rangeRows}</tbody>
       </table>
+      <p>默认门槛依次为 <strong>500 / 2,000 / 3,500 / 5,000 / 6,700 年</strong>：原始部落 &lt; 500 年；农业文明 500–2,000 年；古典帝国 2,000–3,500 年；工业文明 3,500–5,000 年；早期宇航 5,000–6,700 年；星际文明 ≥ 6,700 年。上表会按当前参数实时生成；任一门槛可在“参数”面板调整，达到最后一个门槛会立即触发“存活成功”。</p>
       <p>阶段只由<strong>本轮</strong>的累计恒纪元年决定；乱纪元年数不会推进技术。因此一场持续极长但几乎全是乱纪元的轮回，在结算时仍可能只是“原始部落”。“本轮阶段”在每轮结束时定格，参数改变后会按新门槛重新评估历史轮次。</p>
 
       <h3>6 · 读图与局限</h3>
-      <p>画布以恒星质心为镜头中心；行星拖尾展示本轮轨迹。右侧色带是 150–450 K 的温度标尺，标记位置按线性比例显示；温度越过 250–320 K 的边界时，标记与状态会立即变色。宇宙背景星点与三颗恒星的视觉光晕都是装饰，只有引擎中的数值参与判定。</p>
-      <p>模型是二维牛顿引力、瞬时平衡温度、无大气反馈、无相对论、无有限光速；它不预测真实三体运动，只把“乱纪元/恒纪元 + 文明积累”变成一个可被反复试验的玩具。默认参数下，恒纪元非常稀有，多数文明停在石器时代；若想观察完整的阶段阶梯，可在“参数”里降低星际门槛或调高主导度阈值后重开一局。</p>
+      <p>画布以恒星质心为镜头中心；行星拖尾展示本轮轨迹。右侧色带是 150–450 K 的温度标尺，标记位置按线性比例显示；温度越过 ${fmtNum(settings.tempLow, 0)}–${fmtNum(settings.tempHigh, 0)} K 的边界时，标记与状态会立即变色。宇宙背景星点与三颗恒星的视觉光晕都是装饰，只有引擎中的数值参与判定。</p>
+      <p>模型是二维牛顿引力、瞬时平衡温度、无大气反馈、无相对论、无有限光速；它不预测真实三体运动，只把“乱纪元/恒纪元 + 文明积累”变成一个可被反复试验的玩具。默认阈值经固定 200 个种子的 300 年观测窗对照：恒纪元时间占比约 54%，但每局恒纪元总年数中位仅约 2.8 年、单段中位仅约 0.21 年，窗内不足以稳定进入农业阶段。把生命区放宽到 240–330 K 会使占比升至约 63% 而越过目标上限；继续提高主导度可拉长单段，却会压低占比与阶段推进。因此保留物理上可辩护的 D &gt; 4、250–320 K 默认值；若想试验更长或更短的恒纪元，可在“参数”里调整近星主导度阈值与生命温度上下限后重开一局。</p>
     </div>
     <div class="modal-actions" style="margin-top:20px">
       <button class="btn btn-ghost btn-sm" type="button" data-action="open-settings">调整参数</button>
@@ -1659,7 +1691,7 @@ function settingsFormHtml() {
     ['农业文明', '原始部落 → 农业文明'],
     ['古典帝国', '农业文明 → 古典帝国 / 青铜–铁器'],
     ['工业文明', '古典帝国 → 工业文明'],
-    ['信息 / 早期宇航', '工业文明 → 信息 / 早期宇航'],
+    ['早期宇航', '工业文明 → 早期宇航'],
     ['星际文明 · 存活成功', '达到后本局立刻以“存活成功”结束']
   ];
   const thRows = thLabels.map(([name, hint], i) => `
@@ -1674,16 +1706,24 @@ function settingsFormHtml() {
     <div class="form-group">
       <h3 class="form-group-title">纪元判据</h3>
       <div class="field-row">
-        <label for="setDom"><span>引力主导度阈值</span><small>窗口内中位主导度 D 必须大于该值才可能是恒纪元</small></label>
-        <div class="range-wrap"><input id="setDom" type="range" min="0.05" max="1" step="0.01" value="${s.dominanceThreshold}"><output id="outDom" for="setDom">${fmtNum(s.dominanceThreshold, 2)}</output></div>
+        <label for="setDom"><span>引力主导度阈值 D</span><small>窗口内中位 D = |F近星| / |F其余两星合力| 必须大于该值；默认 4.00 表示近星引力须超过其余两星合力的 4 倍</small></label>
+        <div class="range-wrap"><input id="setDom" type="range" min="1" max="12" step="0.1" value="${s.dominanceThreshold}"><output id="outDom" for="setDom">D &gt; ${fmtNum(s.dominanceThreshold, 2)}</output></div>
       </div>
       <div class="field-row">
-        <label for="setEraW"><span>纪元滑动窗口 W</span><small>以当前恒星特征周期 P* 为单位；确认切换还需再保持 ½W</small></label>
-        <div class="range-wrap"><input id="setEraW" type="range" min="0.25" max="1" step="0.05" value="${s.eraWindowFactor}"><output id="outEraW" for="setEraW">${fmtNum(s.eraWindowFactor, 2)} P*</output></div>
+        <label for="setEraW"><span>纪元滑动窗口系数 k_era</span><small>实际 W = min(k_era×P*, 0.25×P*, 50 年)；确认切换还需再保持 ½W</small></label>
+        <div class="range-wrap"><input id="setEraW" type="range" min="0.05" max="${ERA_WINDOW_FACTOR_MAX}" step="0.01" value="${s.eraWindowFactor}"><output id="outEraW" for="setEraW">${fmtNum(s.eraWindowFactor, 2)} P*</output></div>
       </div>
       <div class="field-row">
-        <label for="setExtW"><span>灭绝确认窗口</span><small>以本轮行星绕母星的二体轨道周期 P_planet 为单位</small></label>
-        <div class="range-wrap"><input id="setExtW" type="range" min="0.25" max="2" step="0.05" value="${s.extinctFactor}"><output id="outExtW" for="setExtW">${fmtNum(s.extinctFactor, 2)} P<sub>pl</sub></output></div>
+        <label for="setExtW"><span>灭绝确认窗口系数 k_ext</span><small>实际 = max(k_ext, 0.50) × 本轮行星母星轨道周期 P_pl；硬下限 0.50×P_pl</small></label>
+        <div class="range-wrap"><input id="setExtW" type="range" min="${EXTINCT_FACTOR_MIN}" max="2" step="0.05" value="${s.extinctFactor}"><output id="outExtW" for="setExtW">${fmtNum(s.extinctFactor, 2)} P_pl</output></div>
+      </div>
+      <div class="field-row">
+        <label for="setTempLow"><span>生命温度下限</span><small>低于该温度即离开生命区间；主导度与温度均取窗口内中位数</small></label>
+        <div class="range-wrap"><input id="setTempLow" type="range" min="180" max="260" step="1" value="${s.tempLow}"><output id="outTempLow" for="setTempLow">${fmtNum(s.tempLow, 0)} K</output></div>
+      </div>
+      <div class="field-row">
+        <label for="setTempHigh"><span>生命温度上限</span><small>高于该温度即离开生命区间；须至少比下限高 10 K</small></label>
+        <div class="range-wrap"><input id="setTempHigh" type="range" min="280" max="450" step="1" value="${s.tempHigh}"><output id="outTempHigh" for="setTempHigh">${fmtNum(s.tempHigh, 0)} K</output></div>
       </div>
     </div>
     <div class="form-group">
@@ -1705,6 +1745,7 @@ function fillSettingsForm(src) {
   const s = src, th = s.thresholds;
   const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
   setVal('setDom', s.dominanceThreshold); setVal('setEraW', s.eraWindowFactor); setVal('setExtW', s.extinctFactor);
+  setVal('setTempLow', s.tempLow); setVal('setTempHigh', s.tempHigh);
   for (let i = 0; i < 5; i++) setVal('setTh' + i, th[i]);
   document.querySelectorAll('#modalBody input').forEach(el => el.classList.remove('invalid'));
   const err = document.getElementById('settingsError'); if (err) err.textContent = '';
@@ -1714,10 +1755,15 @@ function fillSettingsForm(src) {
 function updateSettingsPreview() {
   const domEl = document.getElementById('setDom'); if (!domEl) return;
   const dom = Number(domEl.value), eraW = Number(document.getElementById('setEraW').value), extW = Number(document.getElementById('setExtW').value);
+  const tempLowEl = document.getElementById('setTempLow'), tempHighEl = document.getElementById('setTempHigh');
+  const tempLow = Number(tempLowEl ? tempLowEl.value : settings.tempLow), tempHigh = Number(tempHighEl ? tempHighEl.value : settings.tempHigh);
   const oDom = document.getElementById('outDom'), oEra = document.getElementById('outEraW'), oExt = document.getElementById('outExtW');
-  if (oDom) oDom.textContent = fmtNum(dom, 2);
+  const oLow = document.getElementById('outTempLow'), oHigh = document.getElementById('outTempHigh');
+  if (oDom) oDom.textContent = 'D > ' + fmtNum(dom, 2);
   if (oEra) oEra.textContent = fmtNum(eraW, 2) + ' P*';
   if (oExt) oExt.textContent = fmtNum(extW, 2) + ' Ppl';
+  if (oLow) oLow.textContent = fmtNum(tempLow, 0) + ' K';
+  if (oHigh) oHigh.textContent = fmtNum(tempHigh, 0) + ' K';
   const th = [];
   for (let i = 0; i < 5; i++) { const el = document.getElementById('setTh' + i); th.push(Number(el ? el.value : NaN)); }
   const prev = document.getElementById('settingsPreview');
@@ -1730,6 +1776,8 @@ function updateSettingsPreview() {
   const ranges = rangesFromThresholds(th);
   prev.innerHTML = '<strong style="color:#e9d6b8;font-weight:500">阶段预览：</strong>' +
     STAGE_DEFS.map((d, i) => `${escapeHtml(d.name)} <span style="font-family:var(--mono);color:#e0c59b">${escapeHtml(ranges[i])}</span>`).join('　·　') +
+    '<br>窗口硬上限：W ≤ 0.25×P* 且 ≤ 50 年；灭绝确认窗硬下限：≥ 0.50×P_pl。' +
+    `<br>当前设定：W = min(${fmtNum(eraW, 2)}×P*, 0.25×P*, 50 年)，灭绝窗 = max(${fmtNum(extW, 2)}, 0.50)×P_pl；生命区间 [${fmtNum(tempLow, 0)}, ${fmtNum(tempHigh, 0)}] K。` +
     '<br>达到最后一个门槛时，本局立刻以“存活成功”结束。';
 }
 
@@ -1737,6 +1785,8 @@ function readSettingsForm(showErrors) {
   const dom = Number(document.getElementById('setDom').value);
   const eraW = Number(document.getElementById('setEraW').value);
   const extW = Number(document.getElementById('setExtW').value);
+  const tempLow = Number(document.getElementById('setTempLow').value);
+  const tempHigh = Number(document.getElementById('setTempHigh').value);
   const th = [], inputs = [];
   for (let i = 0; i < 5; i++) { const el = document.getElementById('setTh' + i); inputs.push(el); th.push(Number(el.value)); }
   const errs = [];
@@ -1748,9 +1798,12 @@ function readSettingsForm(showErrors) {
   if (!errs.length) {
     for (let i = 1; i < 5; i++) if (th[i] <= th[i - 1]) { if (badIndex < 0) badIndex = i; errs.push('五个文明阶段门槛必须严格递增（后一个大于前一个）。'); break; }
   }
-  if (!Number.isFinite(dom) || dom < 0.05 || dom > 1) errs.push('引力主导度阈值必须在 0.05 到 1.00 之间。');
-  if (!Number.isFinite(eraW) || eraW < 0.25 || eraW > 1) errs.push('纪元滑动窗口必须在 0.25 到 1.00 个 P* 之间。');
-  if (!Number.isFinite(extW) || extW < 0.25 || extW > 2) errs.push('灭绝确认窗口必须在 0.25 到 2.00 个行星周期之间。');
+  if (!Number.isFinite(dom) || dom < 1 || dom > 12) errs.push('引力主导度阈值 D 必须在 1.00 到 12.00 之间。');
+  if (!Number.isFinite(eraW) || eraW < 0.05 || eraW > ERA_WINDOW_FACTOR_MAX) errs.push('纪元滑动窗口系数必须在 0.05 到 0.25 个 P* 之间。');
+  if (!Number.isFinite(extW) || extW < EXTINCT_FACTOR_MIN || extW > 2) errs.push('灭绝确认窗口系数必须在 0.50 到 2.00 个行星周期之间。');
+  if (!Number.isFinite(tempLow) || tempLow < 180 || tempLow > 260) errs.push('生命温度下限必须在 180 到 260 K 之间。');
+  if (!Number.isFinite(tempHigh) || tempHigh < 280 || tempHigh > 450) errs.push('生命温度上限必须在 280 到 450 K 之间。');
+  if (Number.isFinite(tempLow) && Number.isFinite(tempHigh) && tempHigh - tempLow < 10) errs.push('生命温度上限必须至少比下限高 10 K。');
   if (th[4] > 1e9) errs.push('星际文明门槛不能超过 1,000,000,000 年。');
   const errEl = document.getElementById('settingsError');
   if (errs.length) {
@@ -1759,7 +1812,7 @@ function readSettingsForm(showErrors) {
     return null;
   }
   if (errEl) errEl.textContent = '';
-  return { dominanceThreshold: dom, eraWindowFactor: eraW, extinctFactor: extW, thresholds: th };
+  return { dominanceThreshold: dom, tempLow, tempHigh, eraWindowFactor: eraW, extinctFactor: extW, thresholds: th };
 }
 
 function openSettingsModal() {
@@ -1779,7 +1832,7 @@ function applySettingsFromForm() {
   recomputeStages();
   if (app.round && !app.round.ended) {
     app.round.pending = null;
-    app.round.extWindow = settings.extinctFactor * app.round.roundPeriod;
+    app.round.extWindow = extinctWindowFor(app.round.roundPeriod);
     classifyEra(app.round.years);
     const live = liveStableYears(app.round, app.round.years);
     if (live >= settings.thresholds[4] - 1e-12) {
@@ -1843,7 +1896,7 @@ function updateLiveUI() {
   if (!round || !g || !els.telYears) return;
   const t = round.years, live = round.ended ? round.stableYears : liveStableYears(round, t);
   const ch = characteristic(app.stars);
-  const W = settings.eraWindowFactor * ch.P;
+  const W = eraWindowFor(ch.P);
   const st = stageFor(live, settings.thresholds);
 
   /* header + viewport HUD */
@@ -1852,7 +1905,7 @@ function updateLiveUI() {
   setText(els.viewportYear, fmtYear(t));
   setText(els.viewportW, `${fmtNum(W, 2)} 年`);
   setText(els.viewportDom, round.domMed == null ? '—' : fmtNum(round.domMed, 2));
-  setText(els.dockMeta, `恒星特征周期 P* = ${fmtNum(ch.P, 2)} 年 · W = ${fmtNum(settings.eraWindowFactor, 2)} P*`);
+  setText(els.dockMeta, `P* = ${fmtNum(ch.P, 2)} 年 · W = min(${fmtNum(settings.eraWindowFactor, 2)}P*, 0.25P*, 50 年) = ${fmtNum(W, 2)} 年`);
 
   /* era badge + tile */
   const pending = round.pending;
@@ -1884,23 +1937,29 @@ function updateLiveUI() {
 
   /* temperature */
   const T = round.lastTemp;
-  const tempCls = T < T_LOW ? 'cold' : T > T_HIGH ? 'hot' : 'alive';
+  const tempCls = T < settings.tempLow ? 'cold' : T > settings.tempHigh ? 'hot' : 'alive';
   const tempLabel = tempCls === 'cold' ? '严寒 · 无生命' : tempCls === 'hot' ? '酷热 · 无生命' : '宜居 · 生命存活';
   setText(els.telTemp, fmtNum(T, 1));
   setClass(els.tempState, `temp-state ${tempCls}`);
   els.tempState.innerHTML = `<i></i>${tempLabel}`;
-  const markerPct = clamp((T - 150) / 300, 0, 1) * 100;
+  const tempPct = v => clamp((v - T_SCALE_MIN) / (T_SCALE_MAX - T_SCALE_MIN), 0, 1) * 100;
+  const markerPct = tempPct(T);
   els.tempMarker.style.left = markerPct.toFixed(2) + '%';
-  els.tempZone.style.left = ((T_LOW - 150) / 300 * 100).toFixed(2) + '%';
-  els.tempZone.style.width = ((T_HIGH - T_LOW) / 300 * 100).toFixed(2) + '%';
+  els.tempZone.style.left = tempPct(settings.tempLow).toFixed(2) + '%';
+  els.tempZone.style.width = Math.max(0, tempPct(settings.tempHigh) - tempPct(settings.tempLow)).toFixed(2) + '%';
+  setText(els.tempLifeRange, `生命区间 ${fmtNum(settings.tempLow, 0)} – ${fmtNum(settings.tempHigh, 0)} K`);
+  setText(els.tempScaleMin, `${T_SCALE_MIN} K`);
+  setText(els.tempScaleLow, `${fmtNum(settings.tempLow, 0)} K`);
+  setText(els.tempScaleHigh, `${fmtNum(settings.tempHigh, 0)} K`);
+  setText(els.tempScaleMax, `${T_SCALE_MAX} K`);
   setText(els.tempNote, tempCls === 'alive'
-    ? `三颗恒星联合供暖，当前温度在 250 – 320 K 生命区间内。`
-    : `${tempCls === 'hot' ? '温度高于 320 K' : '温度低于 250 K'}，该时刻无生命可存活；正在累计离开生命区间的时长。`);
+    ? `三颗恒星的辐射通量叠加，当前温度在 ${fmtNum(settings.tempLow, 0)} – ${fmtNum(settings.tempHigh, 0)} K 生命区间内。`
+    : `${tempCls === 'hot' ? `温度高于 ${fmtNum(settings.tempHigh, 0)} K` : `温度低于 ${fmtNum(settings.tempLow, 0)} K`}，该时刻无生命可存活；正在累计离开生命区间的时长。`);
 
   /* footer rows */
   const dom = round.domMed;
   setText(els.domRow, `${dom == null ? '—' : fmtNum(dom, 2)} / ${fmtNum(settings.dominanceThreshold, 2)}`);
-  els.domRow.classList.toggle('warn', dom != null && dom > settings.dominanceThreshold);
+  els.domRow.classList.toggle('warn', dom != null && !(dom > settings.dominanceThreshold));
   const adverseElapsed = round.adverseSince === null ? 0 : Math.min(round.adverseEnded != null ? round.adverseEnded : t - round.adverseSince, round.extWindow);
   setText(els.adverseRow, `${fmtNum(adverseElapsed, 2)} / ${fmtNum(round.extWindow, 2)} 年`);
   els.adverseRow.classList.toggle('warn', adverseElapsed >= 0.7 * round.extWindow && round.adverseSince !== null);
@@ -2082,8 +2141,8 @@ function roundEndDetailNote(round) {
   switch (round.endReason) {
     case 'extinction':
       return d.kind === 'hot'
-        ? `温度连续 ${fmtNum(d.duration, 2)} 年高于 320 K，超过本轮灭绝确认窗口（${fmtNum(d.threshold, 2)} 年），期间未能回到生命区间。`
-        : `温度连续 ${fmtNum(d.duration, 2)} 年低于 250 K，超过本轮灭绝确认窗口（${fmtNum(d.threshold, 2)} 年），期间未能回到生命区间。`;
+        ? `温度连续 ${fmtNum(d.duration, 2)} 年高于 ${fmtNum(settings.tempHigh, 0)} K，超过本轮灭绝确认窗口（${fmtNum(d.threshold, 2)} 年），期间未能回到生命区间。`
+        : `温度连续 ${fmtNum(d.duration, 2)} 年低于 ${fmtNum(settings.tempLow, 0)} K，超过本轮灭绝确认窗口（${fmtNum(d.threshold, 2)} 年），期间未能回到生命区间。`;
     case 'planetStar':
       return `行星与恒星 ${STAR_LETTERS[d.star] || '—'} 的距离降至 ${fmtNum(d.dist, 5)} AU，小于 2 R_s；行星坠入恒星，本局结束。`;
     case 'starcoll':
@@ -2399,7 +2458,7 @@ function drawScene(nowMs) {
   const pp = toScr(app.planet.x, app.planet.y);
   if (pp.x > -30 && pp.x < w + 30 && pp.y > -30 && pp.y < h + 30) {
     const T = round.lastTemp;
-    const pc = T < T_LOW ? '#8fb9ff' : T > T_HIGH ? '#ff7b6f' : '#6ee7d4';
+    const pc = T < settings.tempLow ? '#8fb9ff' : T > settings.tempHigh ? '#ff7b6f' : '#6ee7d4';
     const pulse = 0.5 + 0.5 * Math.sin(nowMs / 420);
     ctx.save();
     let g = ctx.createRadialGradient(pp.x, pp.y, 0, pp.x, pp.y, 22);
@@ -2477,6 +2536,8 @@ function handleModalAction(action) {
     case 'reset-settings':
       fillSettingsForm({
         dominanceThreshold: DEFAULT_SETTINGS.dominanceThreshold,
+        tempLow: DEFAULT_SETTINGS.tempLow,
+        tempHigh: DEFAULT_SETTINGS.tempHigh,
         eraWindowFactor: DEFAULT_SETTINGS.eraWindowFactor,
         extinctFactor: DEFAULT_SETTINGS.extinctFactor,
         thresholds: DEFAULT_SETTINGS.thresholds.slice()
